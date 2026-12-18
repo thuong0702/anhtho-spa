@@ -4,6 +4,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './css/index.css'
 import './css/Atmosphere.css'
+import './css/Mobile.css'
 import App from './App.tsx'
 
 document.documentElement.dataset.theme = preference('theme') === 'night' ? 'night' : 'day'

@@ -58,6 +58,12 @@ export function Navbar({
   const bookLabel = en ? 'Book now' : 'Đặt lịch ngay'
 
   useEffect(() => {
+    // Pages that already have their own primary action hide the mobile bottom dock.
+    const focused = /^\/(booking|cart|checkout|dathang|login|register)\b/.test(location.pathname)
+    document.documentElement.toggleAttribute('data-focus-page', focused)
+  }, [])
+
+  useEffect(() => {
     document.documentElement.lang = language
     remember('language', language)
   }, [language])
@@ -154,6 +160,19 @@ export function Navbar({
             })}
             <a className="mobile-only" href="/booking" aria-current={page === 'booking' ? 'page' : undefined}>{bookLabel}</a>
             <button className="mobile-only" type="button" onClick={onOpenAccount}><Icon name="user" size={18} />{en ? 'My account' : 'Tài khoản'}</button>
+            <div className="mobile-prefs" role="group" aria-label={en ? 'Display settings' : 'Tùy chỉnh hiển thị'}>
+              <button className="icon-button sound-toggle" type="button" aria-label={soundLabel} title={soundLabel}
+                aria-pressed={sound.enabled} disabled={!sound.supported} onClick={sound.toggle}>
+                <Icon name={sound.enabled ? 'audio' : 'muted'} size={19} />
+              </button>
+              <NightMode en={en} />
+              {(['vi', 'en'] as const).map((locale) => (
+                <button key={locale} type="button" className="mobile-lang" lang={locale} aria-pressed={language === locale}
+                  onClick={() => { onLanguageChange?.(locale); setPanel(null) }}>
+                  {locale === 'vi' ? 'VI' : 'EN'}
+                </button>
+              ))}
+            </div>
           </nav>
           <div className="header-tools">
             <button type="button" className="icon-button quick-search" aria-label={searchLabel} aria-expanded={panel === 'search'}

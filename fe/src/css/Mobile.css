@@ -1,0 +1,260 @@
+/*
+  Mobile layer — loaded last from main.tsx and kept OUTSIDE @layer on purpose,
+  so it overrides the layered page styles on small screens only.
+  Desktop (> 760px) is untouched.
+*/
+
+/* Settings row inside the mobile menu: hidden everywhere by default */
+.mobile-prefs { display: none; }
+
+@media (max-width: 760px) {
+  /* ---------- Header: logo · search · bag · menu ---------- */
+  .site-header .header-tools > .sound-toggle,
+  .site-header .header-tools > .night-toggle,
+  .site-header .header-tools > .language-picker { display: none; }
+
+  .site-header .topbar { min-height: 60px; gap: 2px; padding: 0 12px; }
+  .site-header .brand-mark { font-size: 19px; gap: 6px; }
+  .site-header .brand-mark .lotus { width: 32px; }
+  .site-header .icon-button { width: 40px; height: 40px; }
+  .site-header .menu-toggle { order: 2; }
+
+  .offer-strip { min-height: 28px; padding-block: 5px; font-size: 11px; }
+
+  /* Menu becomes a full-width sheet */
+  .main-nav.is-open {
+    inset: 100% 0 auto;
+    max-height: calc(100dvh - 90px);
+    padding: 6px 20px 20px;
+    background: var(--paper);
+    border-top: 1px solid color-mix(in srgb, var(--line) 30%, transparent);
+    box-shadow: 0 24px 48px #3a1a2126;
+    animation: m-sheet .28s cubic-bezier(.22,1,.36,1);
+  }
+  .main-nav.is-open .nav-group > a,
+  .main-nav.is-open > a.mobile-only,
+  .main-nav.is-open > button.mobile-only {
+    min-height: 52px;
+    font-size: 17px;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 22%, transparent);
+  }
+  .main-nav.is-open .mobile-prefs {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-top: 16px;
+  }
+  .mobile-prefs .night-toggle,
+  .mobile-prefs .sound-toggle {
+    width: 44px; height: 44px; margin: 0;
+    display: grid; place-items: center;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--line) 35%, transparent);
+  }
+  .mobile-prefs .mobile-lang {
+    min-width: 52px; height: 44px; padding: 0 14px;
+    justify-content: center;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--line) 35%, transparent);
+    font-size: 14px; font-weight: 600; letter-spacing: .04em;
+  }
+  .mobile-prefs .mobile-lang:first-of-type { margin-left: auto; }
+  .mobile-prefs .mobile-lang[aria-pressed="true"] {
+    background: var(--rose-deep, #7a2e35);
+    border-color: transparent;
+    color: #fff;
+  }
+  [data-theme="night"] .mobile-prefs .mobile-lang[aria-pressed="true"] { color: #2a1b24; }
+
+  @keyframes m-sheet { from { opacity: 0; transform: translateY(-8px); } }
+
+  /* ---------- Bottom dock: one glass bar ---------- */
+  .site-shell::after { height: calc(68px + env(safe-area-inset-bottom)); }
+  .site-shell { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+
+  .mobile-booking {
+    left: 14px !important;
+    right: 72px !important;
+    bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+    height: 48px;
+    border-radius: 999px;
+    font-size: 15px !important;
+    letter-spacing: .01em;
+  }
+  .floating-zalo {
+    right: 14px !important;
+    bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+    width: 48px; height: 48px;
+    font-size: 13px;
+  }
+  /* Call + WhatsApp live in the footer / menu on phones */
+  .floating-call, .floating-message,
+  :is(.cart-floating-links, .checkout-floating-links, .detail-floating-links, .booking-floating-links) { display: none !important; }
+
+  /* Pages with their own main action: no dock at all */
+  html[data-focus-page] :is(.mobile-booking, .floating-zalo) { display: none !important; }
+  html[data-focus-page] .site-shell::after { display: none; }
+  html[data-focus-page] .site-shell { padding-bottom: env(safe-area-inset-bottom); }
+
+  /* ---------- Section rhythm ---------- */
+  .site-shell section { scroll-margin-top: 72px; }
+  .site-shell :is(h2) { text-wrap: balance; }
+  .site-shell p { text-wrap: pretty; }
+
+  /* ---------- Home hero ---------- */
+  .hero-section { padding-bottom: 28px; }
+  .hero-visual { height: clamp(220px, 58vw, 320px); }
+  .hero-copy { margin-top: -18px; }
+  .hero-copy h1 { font-size: clamp(34px, 10vw, 48px); }
+  .hero-description { margin: 12px auto 18px; }
+  .hero-actions { flex-direction: column; align-items: stretch; gap: 10px; padding: 0 6px; }
+  .hero-actions .primary-action { justify-content: center; min-height: 50px; font-size: 15px; border-radius: 999px; }
+  .hero-actions .text-action { justify-content: center; min-height: 40px; font-size: 14px; }
+
+  /* Home services: swipeable carousel instead of a 2-col grid with an orphan */
+  .service-grid {
+    display: flex !important;
+    gap: 14px !important;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 20px;
+    padding: 4px 20px 18px !important;
+    margin-inline: -20px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .service-grid::-webkit-scrollbar { display: none; }
+  .service-grid > * {
+    flex: 0 0 72%;
+    scroll-snap-align: start;
+  }
+  .service-card-copy h3 { font-size: 22px; }
+  .service-card-copy p { font-size: 13px; }
+
+  /* ---------- Products ---------- */
+  .product-catalog { display: block !important; padding-inline: 14px !important; }
+  .product-sidebar {
+    position: static !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    width: auto !important;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 4px 0 12px !important;
+    margin: 0 -14px 4px !important;
+    padding-inline: 14px !important;
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    scrollbar-width: none;
+  }
+  .product-sidebar::-webkit-scrollbar { display: none; }
+  .product-sidebar > h2, .product-sidebar .product-advice { display: none !important; }
+  .product-sidebar > button {
+    flex: 0 0 auto;
+    width: auto !important;
+    margin: 0 !important;
+    min-height: 40px;
+    padding: 0 14px !important;
+    border-radius: 999px !important;
+    border: 1px solid color-mix(in srgb, var(--line) 35%, transparent) !important;
+    white-space: nowrap;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .product-sidebar > button.active {
+    background: var(--rose-deep, #7a2e35) !important;
+    color: #fff !important;
+    border-color: transparent !important;
+  }
+  [data-theme="night"] .product-sidebar > button.active { color: #2a1b24 !important; }
+  .product-filters {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    overflow-x: auto;
+    gap: 8px !important;
+    margin: 0 -14px 14px !important;
+    padding: 2px 14px !important;
+    scrollbar-width: none;
+  }
+  .product-filters::-webkit-scrollbar { display: none; }
+  .product-filters > button { flex: 0 0 auto; white-space: nowrap; }
+  .product-grid { gap: 12px !important; }
+  .product-card :is(h3, h2) { font-size: 14px; line-height: 1.35; }
+
+  /* ---------- Services: arrows sit beside the dots, not on the card ---------- */
+  .treatment-menu { padding-bottom: 64px !important; }
+  .treatment-menu .menu-arrow { top: auto !important; bottom: 10px; width: 38px; height: 38px; background: var(--paper); }
+  .treatment-menu .menu-arrow--left { left: calc(50% - 104px) !important; }
+  .treatment-menu .menu-arrow--right { right: calc(50% - 104px) !important; }
+  .treatment-menu .menu-dots { bottom: 25px !important; }
+
+  /* ---------- Checkout: form first, summary last ---------- */
+  .checkout-summary-card { grid-row: auto !important; }
+  .checkout-main-column { grid-row: auto !important; }
+
+  /* ---------- Footer: compact, two columns ---------- */
+  .site-footer { padding-top: 36px; }
+  .footer-columns {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 22px 18px !important;
+    justify-items: stretch !important;
+    text-align: left;
+  }
+  .footer-identity, .footer-explore { grid-column: 1 / -1; }
+  .footer-identity { text-align: center; }
+  .footer-identity p { margin: 10px auto 14px; max-width: 30ch; font-size: 13px; }
+  .footer-columns h2 { font-size: 19px; margin-bottom: 8px; }
+  .footer-contact, .footer-hours { font-size: 13px; }
+  .footer-contact-row, .footer-status { justify-content: flex-start !important; }
+  .footer-contact-row + .footer-contact-row, .footer-status { margin-top: 6px; }
+  .footer-hours .footer-book { display: none; }
+  .footer-hours p > span { white-space: nowrap; }
+  .footer-status { flex-wrap: wrap; column-gap: 6px; }
+  .footer-status > span:not(.footer-dot) { display: none; }
+  .footer-status time { flex-basis: 100%; padding-left: 16px; opacity: .8; }
+  .footer-base { margin-top: 22px; }
+}
+
+@media (max-width: 360px) {
+  .footer-columns { grid-template-columns: 1fr !important; }
+  .service-grid > * { flex-basis: 82%; }
+  .site-header .brand-mark { font-size: 17px; }
+}
+
+/* ---------- Admin on phones ---------- */
+@media (max-width: 640px) {
+  .admin-page .admin-clock { display: none !important; }
+  .admin-page :is(.admin-stat-grid, [class$="-stats"]) {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+  }
+  .admin-page :is(.admin-stat-grid, [class$="-stats"]) article {
+    padding: 12px !important;
+    gap: 8px !important;
+    min-height: 0 !important;
+  }
+  /* Icons eat half the card width on phones: drop them, keep the numbers */
+  .admin-page :is(.admin-stat-grid, [class$="-stats"]) article > span:first-child,
+  .admin-page .admin-stat-info { display: none !important; }
+  .admin-page :is(.admin-stat-grid, [class$="-stats"]) article { grid-template-columns: 1fr !important; display: block !important; }
+  .admin-page :is(.admin-stat-grid, [class$="-stats"]) strong { font-size: 18px !important; white-space: nowrap; letter-spacing: -.01em; }
+  .admin-page [class$="-heading"] > time { display: none !important; }
+  .admin-page :is(.admin-stat-grid, [class$="-stats"]) :is(p, small) { font-size: 11.5px !important; }
+  .admin-page h1 { font-size: 30px !important; }
+  .admin-workspace > footer { display: none; }
+
+  /* Horizontal tables: show the user they can swipe */
+  .admin-page :is([class$="-table-scroll"], .admin-extra-table-wrap, .admin-table-panel) {
+    position: relative;
+    background:
+      linear-gradient(to right, var(--paper, #fff) 30%, transparent) left / 24px 100% no-repeat local,
+      linear-gradient(to left, var(--paper, #fff) 30%, transparent) right / 24px 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, #0000001f, transparent) left / 10px 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, #0000001f, transparent) right / 10px 100% no-repeat scroll;
+  }
+  .admin-page table { font-size: 13px; }
+  .admin-page :is(th, td) { white-space: nowrap; }
+}
