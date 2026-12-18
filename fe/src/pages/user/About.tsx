@@ -1,5 +1,7 @@
+import { Story } from '../../components/Story'
+import { initialLanguage } from '../../preferences'
+import { spaImages } from '../../spaImages'
 import { useEffect, useState } from 'react'
-import '../../css/App.css'
 import { Footer } from '../../components/Footer'
 import { Icon } from '../../components/Icon'
 import { Navbar, type SiteLanguage } from '../../components/Navbar'
@@ -37,12 +39,11 @@ const values = [
 ]
 
 export default function About() {
-  const [language, setLanguage] = useState<SiteLanguage>('vi')
+  const [language, setLanguage] = useState<SiteLanguage>(initialLanguage)
   const [highContrast, setHighContrast] = useState(false)
   const en = language === 'en'
 
   useEffect(() => {
-    const targets = document.querySelectorAll<HTMLElement>('[data-reveal], [data-reveal-stagger]')
     const counters = document.querySelectorAll<HTMLElement>('[data-count]')
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -53,23 +54,11 @@ export default function About() {
     })
 
     if (!('IntersectionObserver' in window)) {
-      targets.forEach((target) => target.classList.add('is-visible'))
       counters.forEach((counter) => {
         counter.textContent = `${counter.dataset.count}${counter.dataset.suffix ?? ''}`
       })
       return
     }
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible')
-          observer.unobserve(entry.target)
-        }
-      })
-    }, { threshold: 0.12, rootMargin: '0px 0px -36px 0px' })
-
-    targets.forEach((target) => observer.observe(target))
 
     const counterFrames = new Map<HTMLElement, number>()
     const counterObserver = new IntersectionObserver((entries) => {
@@ -95,7 +84,6 @@ export default function About() {
 
     if (!reduceMotion) counters.forEach((counter) => counterObserver.observe(counter))
     return () => {
-      observer.disconnect()
       counterObserver.disconnect()
       counterFrames.forEach((frame) => cancelAnimationFrame(frame))
     }
@@ -110,12 +98,12 @@ export default function About() {
         highContrast={highContrast}
         onLanguageChange={setLanguage}
         onContrastChange={setHighContrast}
-        onOpenCart={() => { window.location.href = '/#booking' }}
+
         onOpenAccount={() => { window.location.href = '/login' }}
       />
 
       <section className="about-hero" aria-label={en ? 'About Anh Tho Beauty & Spa' : 'Về Anh Thơ Beauty & Spa'}>
-        <img src="/home/about-collage.png" alt="" />
+        <img src={spaImages.studio} alt="" />
         <div className="about-hero-copy">
           <p className="eyebrow">{en ? 'ABOUT US' : 'VỀ CHÚNG TÔI'}</p>
           <h1>ANH THƠ<br />BEAUTY &amp; SPA</h1>
@@ -130,7 +118,7 @@ export default function About() {
 
       <section className="about-story">
         <div className="about-story-image">
-          <img src="/home/spa-model.png" alt={en ? 'A guest relaxing during a spa treatment' : 'Khách hàng thư giãn trong liệu trình chăm sóc tại spa'} />
+          <img src={spaImages.hero} alt={en ? 'A guest relaxing during a spa treatment' : 'Khách hàng thư giãn trong liệu trình chăm sóc tại spa'} />
           <span>{en ? 'A moment just for you' : 'Một khoảng thời gian dành riêng cho bạn'}</span>
         </div>
         <div className="about-story-copy">
@@ -175,9 +163,9 @@ export default function About() {
           </a>
         </div>
         <div className="about-photo-grid">
-          <img className="about-photo-main" src="/home/about-collage.png" alt={en ? 'A peaceful spa interior' : 'Không gian thư giãn tại spa'} />
-          <img src="/home/service-facial.png" alt={en ? 'A facial treatment' : 'Liệu trình chăm sóc da mặt'} />
-          <img src="/home/service-headspa.png" alt={en ? 'A relaxing head spa treatment' : 'Liệu trình gội đầu thư giãn'} />
+          <img className="about-photo-main" src={spaImages.studio} alt={en ? 'A peaceful spa interior' : 'Không gian thư giãn tại spa'} />
+          <img src={spaImages.facial} alt={en ? 'A facial treatment' : 'Liệu trình chăm sóc da mặt'} />
+          <img src={spaImages.headSpa} alt={en ? 'A relaxing head spa treatment' : 'Liệu trình gội đầu thư giãn'} />
         </div>
       </section>
 
@@ -192,7 +180,8 @@ export default function About() {
         <a className="floating-call" href="tel:08686868686" aria-label={en ? 'Call Anh Tho Spa' : 'Gọi Anh Thơ Spa'}><Icon name="phone" size={22} /></a>
         <a className="floating-message" href="https://wa.me/8486868686" target="_blank" rel="noreferrer" aria-label={en ? 'Message Anh Tho Spa on WhatsApp' : 'Nhắn tin WhatsApp cho Anh Thơ Spa'}><Icon name="whatsapp" size={24} /></a>
       </div>
-      <Footer year={2026} language={language} />
+      <Story en={en} />
+      <Footer language={language} />
     </main>
   )
 }

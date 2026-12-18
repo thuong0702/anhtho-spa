@@ -1,4 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { PhoneLogin } from '../../components/PhoneLogin'
+import { initialLanguage } from '../../preferences'
+import { spaImages } from '../../spaImages'
+import { useState, type FormEvent } from 'react'
 import { Footer } from '../../components/Footer'
 import { Icon } from '../../components/Icon'
 import { Navbar, type SiteLanguage } from '../../components/Navbar'
@@ -7,32 +10,13 @@ import '../../css/Login.css'
 type LoginMode = 'login' | 'register' | 'forgot'
 
 export default function Login() {
-  const [language, setLanguage] = useState<SiteLanguage>('vi')
+  const [language, setLanguage] = useState<SiteLanguage>(initialLanguage)
   const [highContrast, setHighContrast] = useState(false)
   const [mode, setMode] = useState<LoginMode>('login')
   const [showPassword, setShowPassword] = useState(false)
   const [remember, setRemember] = useState(false)
   const [notice, setNotice] = useState('')
   const en = language === 'en'
-
-  useEffect(() => {
-    const targets = document.querySelectorAll<HTMLElement>('[data-reveal], [data-reveal-stagger]')
-    if (!('IntersectionObserver' in window)) {
-      targets.forEach((target) => target.classList.add('is-visible'))
-      return
-    }
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return
-        entry.target.classList.add('is-visible')
-        observer.unobserve(entry.target)
-      })
-    }, { threshold: 0.12, rootMargin: '0px 0px -30px 0px' })
-
-    targets.forEach((target) => observer.observe(target))
-    return () => observer.disconnect()
-  }, [])
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -60,15 +44,17 @@ export default function Login() {
         highContrast={highContrast}
         onLanguageChange={setLanguage}
         onContrastChange={setHighContrast}
-        onOpenCart={() => { window.location.href = '/products' }}
+
         onOpenAccount={() => { setMode('login'); setNotice('') }}
       />
 
       <section className="login-stage">
+        <img className="auth-image" src={spaImages.studio} alt=""/>
         <div className="login-card">
           <p className="login-kicker">ANH THƠ BEAUTY &amp; SPA</p>
           <h1>{heading}</h1>
           <span className="login-heading-rule" />
+          <PhoneLogin en={en}/>
 
           <form className="login-form" onSubmit={handleSubmit}>
             {mode === 'register' && (
@@ -139,7 +125,7 @@ export default function Login() {
         <a className="floating-call" href="tel:08686868686" aria-label={en ? 'Call Anh Tho Spa' : 'Gọi Anh Thơ Spa'}><Icon name="phone" size={22} /></a>
         <a className="floating-message" href="https://wa.me/8486868686" target="_blank" rel="noreferrer" aria-label={en ? 'Message on WhatsApp' : 'Nhắn tin WhatsApp'}><Icon name="whatsapp" size={24} /></a>
       </div>
-      <Footer year={2026} language={language} />
+      <Footer language={language} />
     </main>
   )
 }

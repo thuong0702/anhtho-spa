@@ -1,20 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
-import '../../css/App.css'
+import { freeShipping, quote } from '../../commerce'
+import { Button, Field, Steps } from '../../components/UI'
+import { useProductBag, updateProducts as setCart } from '../../bag'
+import { initialLanguage } from '../../preferences'
+import { useMemo, useState } from 'react'
 import { Footer } from '../../components/Footer'
 import { Icon } from '../../components/Icon'
 import { Navbar, type SiteLanguage } from '../../components/Navbar'
-import { products } from './Products'
+import { products } from '../../catalog'
 import '../../css/Cart.css'
-
-type CartMap = Record<string, number>
-
-function readCart(): CartMap {
-  try {
-    const parsed: unknown = JSON.parse(localStorage.getItem('anhtho-products-cart') ?? '{}')
-    if (!parsed || typeof parsed !== 'object') return {}
-    return Object.fromEntries(Object.entries(parsed).filter(([id, quantity]) => products.some((product) => product.id === id) && Number(quantity) > 0).map(([id, quantity]) => [id, Math.floor(Number(quantity))]))
-  } catch { return {} }
-}
 
 function formatPrice(price: number, language: SiteLanguage) {
   return `${new Intl.NumberFormat(language === 'en' ? 'en-US' : 'vi-VN').format(price)}${language === 'en' ? ' ₫' : 'đ'}`
@@ -25,20 +18,23 @@ function TrashIcon() {
 }
 
 export default function Cart() {
-  const [language, setLanguage] = useState<SiteLanguage>('vi')
+  const [language, setLanguage] = useState<SiteLanguage>(initialLanguage)
   const [highContrast, setHighContrast] = useState(false)
-  const [cart, setCart] = useState<CartMap>(readCart)
-  const [selected, setSelected] = useState<Record<string, boolean>>(() => Object.fromEntries(Object.keys(readCart()).map((id) => [id, true])))
+  const cart = useProductBag()
+  const [selected, setSelected] = useState<Record<string, boolean>>(() => Object.fromEntries(Object.keys(cart).map((id) => [id, true])))
   const en = language === 'en'
   const entries = useMemo(() => Object.entries(cart).filter(([id, quantity]) => quantity > 0 && products.some((product) => product.id === id)), [cart])
   const selectedEntries = entries.filter(([id]) => selected[id] !== false)
   const selectedCount = selectedEntries.reduce((sum, [, quantity]) => sum + quantity, 0)
   const total = selectedEntries.reduce((sum, [id, quantity]) => sum + (products.find((product) => product.id === id)?.price ?? 0) * quantity, 0)
+  const [coupon, setCoupon] = useState(() => sessionStorage.getItem('anhtho-coupon') ?? '')
+  const [code, setCode] = useState(coupon)
+  const [gift, setGift] = useState(() => sessionStorage.getItem('anhtho-gift') === 'yes')
+  const prices = quote(total, coupon, selectedEntries.map(([id, quantity]) => {
+    const product = products.find(p => p.id === id)!
+    return { name: product.name.vi, amount: product.price * quantity }
+  }))
   const allSelected = entries.length > 0 && entries.every(([id]) => selected[id] !== false)
-
-  useEffect(() => {
-    localStorage.setItem('anhtho-products-cart', JSON.stringify(cart))
-  }, [cart])
 
   function changeQuantity(id: string, amount: number) {
     setCart((current) => ({ ...current, [id]: Math.max(1, (current[id] ?? 1) + amount) }))
@@ -52,15 +48,16 @@ export default function Cart() {
   function checkout() {
     if (!selectedEntries.length) return
     sessionStorage.setItem('anhtho-checkout-items', JSON.stringify(selectedEntries.map(([id]) => id)))
-    window.location.href = '/checkout'
+    window.location.assign('/checkout')
   }
 
   return (
     <main className={`site-shell cart-page${highContrast ? ' high-contrast' : ''}`}>
-      <Navbar page="products" activeHref="/products" language={language} highContrast={highContrast} cartCount={entries.reduce((sum, [, quantity]) => sum + quantity, 0)} onLanguageChange={setLanguage} onContrastChange={setHighContrast} onOpenCart={() => window.scrollTo({ top: 0, behavior: 'smooth' })} onOpenAccount={() => { window.location.href = '/login' }} />
+      <Navbar page="products" activeHref="/products" language={language} highContrast={highContrast} onLanguageChange={setLanguage} onContrastChange={setHighContrast} onOpenAccount={() => { window.location.href = '/login' }} />
 
       <section className="cart-content">
         <h1>{en ? 'Your shopping cart' : 'Giỏ hàng của bạn'}</h1>
+        <Steps labels={en ? ['Cart','Delivery & payment','Request'] : ['Giỏ hàng','Giao và thanh toán','Yêu cầu']} current={0}/>
         {entries.length ? (
           <div className="cart-sheet">
             <div className="cart-toolbar">
@@ -81,7 +78,27 @@ export default function Cart() {
               })}
             </div>
 
-            <div className="cart-summary"><p>{en ? 'Selected items' : 'Đã chọn'}: <b>{selectedCount}</b></p><strong>{en ? 'Total:' : 'Tổng tiền:'} {formatPrice(total, language)}</strong><button type="button" disabled={!selectedEntries.length} onClick={checkout}>{en ? 'Checkout now' : 'Thanh toán ngay'} <span aria-hidden="true">→</span></button></div>
+            <section className="grid gap-4 border-b border-rim p-5">
+              <p className="text-sm font-medium">{total >= freeShipping ? (en ? 'You qualify for free shipping' : 'Đơn hàng được miễn phí giao hàng') :
+                (en ? 'Add ' : 'Mua thêm ') + formatPrice(freeShipping-total, language) + (en ? ' for free shipping' : ' để được miễn phí giao hàng')}</p>
+              <progress className="h-2 w-full overflow-hidden rounded-full" aria-label={en ? 'Free shipping' : 'Miễn phí giao hàng'} max={freeShipping} value={Math.min(total, freeShipping)}/>
+              <form className="flex flex-wrap items-end gap-3" onSubmit={event => {
+                event.preventDefault()
+                setCoupon(code.trim().toUpperCase())
+                sessionStorage.setItem('anhtho-coupon', code.trim().toUpperCase())
+              }}>
+                <Field label={en ? 'Discount code' : 'Mã giảm giá'} value={code} onChange={e => setCode(e.target.value)}/>
+                <Button type="submit">{en ? 'Apply' : 'Áp dụng'}</Button>
+                {coupon && <Button variant="outline" onClick={() => {setCode(''); setCoupon(''); sessionStorage.removeItem('anhtho-coupon')}}>{coupon} ×</Button>}
+              </form>
+              {coupon && <p className="text-sm text-wine" role="status">{prices.discount ? '−' + formatPrice(prices.discount, language) : en ? 'Invalid, expired or ineligible code' : 'Mã không hợp lệ, hết hạn hoặc không áp dụng cho đơn này'}</p>}
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-5" checked={gift} onChange={event => {
+                setGift(event.target.checked)
+                sessionStorage.setItem('anhtho-gift',event.target.checked ? 'yes' : 'no')
+              }}/>{en ? 'Request gift wrapping' : 'Yêu cầu gói quà'}</label>
+              <span className="text-sm">{en ? 'Delivery' : 'Phí giao hàng'} · {formatPrice(prices.shipping, language)}</span>
+            </section>
+            <div className="cart-summary"><p>{en ? 'Selected items' : 'Đã chọn'}: <b>{selectedCount}</b></p><strong>{en ? 'Total:' : 'Tổng tiền:'} {formatPrice(prices.total, language)}</strong><button type="button" disabled={!selectedEntries.length} onClick={checkout}>{en ? 'Checkout now' : 'Thanh toán ngay'} <span aria-hidden="true">→</span></button></div>
           </div>
         ) : (
           <div className="cart-empty"><span aria-hidden="true">♡</span><h2>{en ? 'Your cart is waiting for a little care' : 'Giỏ hàng đang chờ bạn chọn sản phẩm'}</h2><p>{en ? 'Explore our beauty care collection and find something you love.' : 'Khám phá các sản phẩm chăm sóc sắc đẹp và chọn món phù hợp với bạn nhé.'}</p><a href="/products">{en ? 'Explore products' : 'Khám phá sản phẩm'} →</a></div>
@@ -91,7 +108,7 @@ export default function Cart() {
       </section>
 
       <div className="cart-floating-links"><a className="floating-call" href="tel:08686868686" aria-label={en ? 'Call Anh Tho Spa' : 'Gọi Anh Thơ Spa'}><Icon name="phone" size={22} /></a><a className="floating-message" href="https://wa.me/8486868686" target="_blank" rel="noreferrer" aria-label={en ? 'Message on WhatsApp' : 'Nhắn tin WhatsApp'}><Icon name="whatsapp" size={24} /></a></div>
-      <Footer year={2026} language={language} />
+      <Footer language={language} />
     </main>
   )
 }

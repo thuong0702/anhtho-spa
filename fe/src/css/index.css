@@ -1,3 +1,5 @@
+@import './fonts.css';
+
 :root {
   --paper: #f0eae1;
   --rose: #bd797c;
@@ -23,22 +25,16 @@
 }
 
 html {
-  min-width: 320px;
   scroll-behavior: smooth;
 }
 
 body {
-  min-width: 320px;
   min-height: 100vh;
   margin: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
-button,
-input,
-select {
-  font: inherit;
-}
+@layer base { button, input, select { font: inherit; } }
 
 button:focus-visible,
 a:focus-visible,
@@ -57,3 +53,75 @@ select:focus-visible {
   width: 100%;
   min-height: 100vh;
 }
+
+.site-shell, .admin-page {
+  --paper: #fffaf6;
+  --rose: #a4515b;
+  --rose-deep: #7d3745;
+  --ink: #492f30;
+  --muted: #705756;
+  --champagne: #c19a62;
+  --sage: #e5ede2;
+  --line: #e9d9cd;
+  --sans: 'Be Vietnam Pro', Arial, sans-serif;
+  --serif: 'Cormorant Garamond', Georgia, serif;
+  --gutter: max(6vw, (100vw - 1360px) / 2);
+  font-family: var(--sans);
+  accent-color: var(--rose);
+}
+.site-shell { overflow-x: clip; }
+
+.site-shell.high-contrast {
+  --paper: white;
+  --ink: #150c0d;
+  --muted: #281916;
+  --rose: #76132b;
+  --rose-deep: #550b1e;
+  --champagne: #745321;
+  --line: #785957;
+  --sage: #f5fff2;
+}
+
+html:has(.site-shell) {
+  scroll-padding-top: 92px;
+}
+
+@media (max-width: 760px) {
+  html:has(.site-shell) {
+    scroll-padding-block: 76px 90px;
+  }
+}
+
+[data-theme="night"] {
+  color-scheme: dark;
+  background: #21171f;
+}
+
+[data-theme="night"] :is(.site-shell:not(.high-contrast), .admin-page) {
+  --paper: #291e27;
+  --ink: #fceddf;
+  --muted: #e3c9c2;
+  --rose: #ae505f;
+  --rose-deep: #f5b8bc;
+  --line: #59404c;
+  --sage: #33413a;
+  --champagne: #e2ba81;
+}
+[data-theme="night"] .high-contrast { color-scheme: light; }
+[data-theme="night"] .site-shell:not(.high-contrast) :is(.hero-copy h1 em, .lotus, .eyebrow, .hero-kicker, .service-card-copy h3) { color: #f1b0b6; }
+[data-theme="night"] .site-shell:not(.high-contrast) :is(.hero-visual, .about-hero > img, .services-hero > img, .booking-hero > img) { filter: brightness(.72); }
+[data-theme="night"] .site-shell:not(.high-contrast) :is(.about-hero,.services-hero,.booking-hero,.login-stage)::before,
+[data-theme="night"] .site-shell:not(.high-contrast) :is(.about-hero,.services-hero,.booking-hero)::after {
+  background: linear-gradient(95deg,#23151ff5,#23151fc9 55%,#23151f33);
+}
+[data-theme="night"] .site-shell:not(.high-contrast) :is(.main-nav a[aria-current],.sound-toggle:not([aria-pressed=true]),.floating-message,.night-toggle,.text-action,.booking-confirmation.success,.booking-confirmation.error) {
+  color: var(--ink);
+}
+[data-theme="night"] .site-shell:not(.high-contrast) .hero-section {
+  background: linear-gradient(115deg,#271822,#452933,#273930);
+  background-size: 180% 100%;
+}
+[data-theme="night"] .site-shell:not(.high-contrast) .engagement-section { background: #39242d; }
+[data-theme="night"] .admin-page :is(.admin-search,.admin-popover,.admin-topbar,.site-modal) { background:var(--paper); color:var(--ink); }
+[data-theme="night"] .admin-page .admin-nav a.active { color: white; }
+[data-theme="night"] .admin-page :is(input,select,textarea) { color-scheme: dark; }

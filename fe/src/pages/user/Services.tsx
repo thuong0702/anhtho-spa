@@ -1,5 +1,9 @@
-import { useEffect, useState } from 'react'
-import '../../css/App.css'
+import { TreatmentGuide } from '../../components/TreatmentGuide'
+import { Button } from '../../components/UI'
+import { initialLanguage } from '../../preferences'
+import { cardTilt } from '../../components/motion'
+import { spaImages } from '../../spaImages'
+import { useState } from 'react'
 import { Footer } from '../../components/Footer'
 import { Icon } from '../../components/Icon'
 import { Navbar, type SiteLanguage } from '../../components/Navbar'
@@ -16,14 +20,14 @@ type Treatment = {
   secondary: string[]
 }
 
-const treatments: Treatment[] = [
+const allTreatments: Treatment[] = [
   {
     id: 'facial',
     name: { vi: 'Chăm sóc da mặt', en: 'Facial care' },
     short: { vi: 'Làm sạch · cấp ẩm · trẻ hóa làn da', en: 'Cleanse · hydrate · refresh' },
     detail: { vi: 'Liệu trình chăm sóc da mặt được điều chỉnh theo tình trạng da, kết hợp làm sạch sâu, cấp ẩm và massage thư giãn để làn da rạng rỡ, mềm mịn hơn.', en: 'A facial tailored to your skin, combining deep cleansing, hydration, and a relaxing massage for a refreshed, radiant complexion.' },
     subtitle: { vi: 'Làn da tươi sáng, mịn màng', en: 'A fresh, radiant complexion' },
-    price: '299.000đ', image: '/home/service-facial.png', secondary: ['/home/service-acne.png', '/home/service-body.png', '/home/service-facial.png'],
+    price: '299.000đ', image: spaImages.facial, secondary: [spaImages.acne, spaImages.body, spaImages.facial],
   },
   {
     id: 'massage',
@@ -31,7 +35,7 @@ const treatments: Treatment[] = [
     short: { vi: 'Thả lỏng · cân bằng · phục hồi', en: 'Unwind · rebalance · restore' },
     detail: { vi: 'Những động tác massage nhẹ nhàng giúp cơ thể thả lỏng, xoa dịu căng thẳng và đưa bạn trở về trạng thái cân bằng.', en: 'Gentle massage techniques help release tension, relax the body, and restore a sense of balance.' },
     subtitle: { vi: 'Thư giãn sâu, tái tạo năng lượng', en: 'Deep relaxation, renewed energy' },
-    price: '349.000đ', image: '/home/service-acupressure.png', secondary: ['/home/service-body.png', '/home/service-headspa.png', '/home/service-acupressure.png'],
+    price: '349.000đ', image: spaImages.acupressure, secondary: [spaImages.body, spaImages.headSpa, spaImages.acupressure],
   },
   {
     id: 'body',
@@ -39,7 +43,7 @@ const treatments: Treatment[] = [
     short: { vi: 'Thư giãn · thải độc · tôn dáng', en: 'Relax · refresh · renew' },
     detail: { vi: 'Liệu trình chăm sóc body tại Anh Thơ kết hợp massage chuyên sâu cùng tinh chất thiên nhiên, giúp cơ thể thư giãn và làn da mềm mại, săn chắc hơn.', en: 'A restorative body ritual pairing expert massage with natural care to relax the body and leave skin feeling soft and smooth.' },
     subtitle: { vi: 'Chăm sóc toàn thân chuyên sâu', en: 'A complete body ritual' },
-    price: '399.000đ', image: '/home/service-body.png', secondary: ['/home/service-body.png', '/home/service-acupressure.png', '/home/about-collage.png'],
+    price: '399.000đ', image: spaImages.body, secondary: [spaImages.body, spaImages.acupressure, spaImages.studio],
   },
   {
     id: 'acne',
@@ -47,7 +51,7 @@ const treatments: Treatment[] = [
     short: { vi: 'Làm sạch · dịu da · chăm sóc đúng cách', en: 'Cleanse · calm · care' },
     detail: { vi: 'Chăm sóc da mụn nhẹ nhàng với quy trình làm sạch và lựa chọn sản phẩm phù hợp, giúp làn da thông thoáng và dễ chịu hơn.', en: 'A gentle acne-care routine with a thorough cleanse and products selected for your skin, leaving it calm and comfortable.' },
     subtitle: { vi: 'Dịu nhẹ theo tình trạng làn da', en: 'Gentle care for your skin' },
-    price: '329.000đ', image: '/home/service-acne.png', secondary: ['/home/service-facial.png', '/home/service-acne.png', '/home/about-collage.png'],
+    price: '329.000đ', image: spaImages.acne, secondary: [spaImages.facial, spaImages.acne, spaImages.studio],
   },
   {
     id: 'headspa',
@@ -55,39 +59,24 @@ const treatments: Treatment[] = [
     short: { vi: 'Làm sạch · cấp ẩm · chăm sóc tóc', en: 'Cleanse · nourish · unwind' },
     detail: { vi: 'Gội đầu kết hợp massage da đầu nhẹ nhàng, giúp bạn thả lỏng sau ngày dài và chăm sóc tóc, da đầu một cách chu đáo.', en: 'A soothing hair wash with a gentle scalp massage to help you unwind and care for your hair and scalp.' },
     subtitle: { vi: 'Khoảng lặng thư thái cho bạn', en: 'A calming pause for you' },
-    price: '249.000đ', image: '/home/service-headspa.png', secondary: ['/home/service-headspa.png', '/home/service-facial.png', '/home/about-collage.png'],
+    price: '249.000đ', image: spaImages.headSpa, secondary: [spaImages.headSpa, spaImages.facial, spaImages.studio],
   },
 ]
 
 export default function Services() {
-  const [language, setLanguage] = useState<SiteLanguage>('vi')
+  const [language, setLanguage] = useState<SiteLanguage>(initialLanguage)
   const [highContrast, setHighContrast] = useState(false)
+  const [group, setGroup] = useState(0)
+  const treatments = allTreatments.filter(item => group === 0 || (['facial','acne'].includes(item.id) ? group === 1 : group === 2))
   const [selectedIndex, setSelectedIndex] = useState(2)
   const [flippedId, setFlippedId] = useState<string | null>(null)
   const [pageDirection, setPageDirection] = useState(1)
   const selected = treatments[selectedIndex]
   const en = language === 'en'
-  const menuPages = [-2, -1, 0, 1, 2].map((offset) => {
+  const menuPages = (group ? [0] : [-2, -1, 0, 1, 2]).map((offset) => {
     const index = (selectedIndex + offset + treatments.length) % treatments.length
     return { treatment: treatments[index], index, offset }
   })
-
-  useEffect(() => {
-    const targets = document.querySelectorAll<HTMLElement>('[data-reveal], [data-reveal-stagger]')
-    if (!('IntersectionObserver' in window)) {
-      targets.forEach((target) => target.classList.add('is-visible'))
-      return
-    }
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return
-        entry.target.classList.add('is-visible')
-        observer.unobserve(entry.target)
-      })
-    }, { threshold: 0.12, rootMargin: '0px 0px -36px 0px' })
-    targets.forEach((target) => observer.observe(target))
-    return () => observer.disconnect()
-  }, [])
 
   function moveSelection(direction: number) {
     const nextIndex = (selectedIndex + direction + treatments.length) % treatments.length
@@ -112,12 +101,12 @@ export default function Services() {
         highContrast={highContrast}
         onLanguageChange={setLanguage}
         onContrastChange={setHighContrast}
-        onOpenCart={() => { window.location.href = '/#booking' }}
+
         onOpenAccount={() => { window.location.href = '/login' }}
       />
 
       <section className="services-hero">
-        <img src="/home/spa-model.png" alt="" />
+        <img src={spaImages.hero} alt="" />
         <div className="services-hero-copy">
           <p className="services-script">{en ? 'Treatments' : 'Dịch vụ'}</p>
           <h1>{en ? <>Complete beauty<br />and wellness care</> : <>Chăm sóc sắc đẹp<br /><em>toàn diện</em></>}</h1>
@@ -131,13 +120,19 @@ export default function Services() {
         <div className="services-heading-flourish"><span /><b>❀</b><span /></div>
       </section>
 
+      <div className="flex flex-wrap justify-center gap-2 px-3 pt-5">
+        {(en ? ['All', 'Face', 'Relaxation'] : ['Tất cả', 'Da mặt', 'Thư giãn']).map((label,i) =>
+          <Button key={label} aria-pressed={group===i} variant={group === i ? 'solid' : 'outline'} onClick={() => {
+            setGroup(i); setSelectedIndex(0); setFlippedId(null)
+          }}>{label}</Button>)}
+      </div>
       <section className="treatment-menu" aria-label={en ? 'Treatment menu' : 'Menu dịch vụ'}>
         <button className="menu-arrow menu-arrow--left" onClick={() => moveSelection(-1)} type="button" aria-label={en ? 'Previous treatment' : 'Dịch vụ trước'}>
           <Icon name="chevron" size={20} />
         </button>
-        <div className={`menu-book-row ${pageDirection > 0 ? 'turn-forward' : 'turn-back'}`} key={selected.id}>
+        <div className={`menu-book-row ${group ? 'single-treatment' : ''} ${pageDirection > 0 ? 'turn-forward' : 'turn-back'}`} key={selected.id}>
           {menuPages.map(({ treatment, index, offset }) => (
-            <article className={`menu-book menu-book--${offset === 0 ? 'center' : Math.abs(offset) === 1 ? (offset < 0 ? 'left' : 'right') : (offset < 0 ? 'far-left' : 'far-right')}${selectedIndex === index ? ' is-selected' : ''}${flippedId === treatment.id ? ' is-flipped' : ''}`} key={treatment.id}>
+            <article {...cardTilt} className={`menu-book menu-book--${offset === 0 ? 'center' : Math.abs(offset) === 1 ? (offset < 0 ? 'left' : 'right') : (offset < 0 ? 'far-left' : 'far-right')}${selectedIndex === index ? ' is-selected' : ''}${flippedId === treatment.id ? ' is-flipped' : ''}`} key={treatment.id}>
               <div className="menu-book-inner">
                 <div className="menu-book-face menu-book-front">
                   <button className="menu-book-cover" type="button" onClick={() => selectTreatment(index)} aria-label={`${en ? 'View' : 'Xem'} ${treatment.name[language]}`}>
@@ -152,7 +147,7 @@ export default function Services() {
                   <h3>{treatment.name[language]}</h3>
                   <p>{treatment.short[language]}</p>
                   <strong>{en ? 'From ' : 'Chỉ từ '}{treatment.price}</strong>
-                  <button type="button" onClick={() => { setSelectedIndex(index); document.getElementById('treatment-detail')?.scrollIntoView({ behavior: 'smooth' }) }}>
+                  <button type="button" onClick={() => { setSelectedIndex(index); document.getElementById('treatment-detail')?.scrollIntoView() }}>
                     {en ? 'View details' : 'Xem chi tiết'} →
                   </button>
                 </div>
@@ -190,6 +185,7 @@ export default function Services() {
         </div>
       </section>
 
+      <TreatmentGuide items={treatments} en={en}/>
       <section className="services-reasons" data-reveal>
         <div className="services-reasons-copy">
           <p className="eyebrow">{en ? 'WHY ANH THO' : 'VÌ SAO NÊN CHỌN'}</p>
@@ -215,7 +211,7 @@ export default function Services() {
         <a className="floating-call" href="tel:08686868686" aria-label={en ? 'Call Anh Tho Spa' : 'Gọi Anh Thơ Spa'}><Icon name="phone" size={22} /></a>
         <a className="floating-message" href="https://wa.me/8486868686" target="_blank" rel="noreferrer" aria-label={en ? 'Message on WhatsApp' : 'Nhắn tin WhatsApp'}><Icon name="whatsapp" size={24} /></a>
       </div>
-      <Footer year={2026} language={language} />
+      <Footer language={language} />
     </main>
   )
 }

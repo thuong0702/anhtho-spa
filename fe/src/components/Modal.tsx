@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import '../css/Modal.css'
 
 type ModalProps = {
@@ -8,25 +8,24 @@ type ModalProps = {
 }
 
 export function Modal({ title, onClose, children }: ModalProps) {
+  const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', closeOnEscape)
-    return () => window.removeEventListener('keydown', closeOnEscape)
-  }, [onClose])
+    const dialog = ref.current!
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
 
   return (
-    <div className="modal-backdrop" onMouseDown={(event) => {
+    <dialog ref={ref} aria-label={title} onCancel={onClose} className="modal-backdrop" onMouseDown={(event) => {
       if (event.target === event.currentTarget) onClose()
     }}>
-      <section className="site-modal" role="dialog" aria-modal="true" aria-label={title}>
+      <section className="site-modal">
         <div className="modal-heading">
           <h2>{title}</h2>
           <button type="button" onClick={onClose} aria-label="Đóng cửa sổ">×</button>
         </div>
         {children}
       </section>
-    </div>
+    </dialog>
   )
 }
