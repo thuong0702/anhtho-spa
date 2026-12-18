@@ -45,7 +45,7 @@ const copy = {
     emptyCart: 'Giỏ dịch vụ đang trống. Chọn dịch vụ bạn quan tâm để thêm vào đây.',
     cartTitle: 'Dịch vụ đã chọn',
     contactTitle: 'Chăm sóc khách hàng',
-    contactText: 'Bạn chưa cần tạo tài khoản để đặt lịch. Gửi yêu cầu, gọi cho spa hoặc nhắn WhatsApp để được tư vấn.',
+    contactText: 'Bạn chưa cần tạo tài khoản để đặt lịch. Gửi yêu cầu, gọi cho spa hoặc nhắn Zalo để được tư vấn.',
     accountBook: 'Đến form đặt lịch',
     remove: 'Xóa',
     continueShopping: 'Tiếp tục chọn dịch vụ',
@@ -87,7 +87,7 @@ const copy = {
     emptyCart: 'Your bag is empty. Add a treatment you are interested in.',
     cartTitle: 'Selected treatments',
     contactTitle: 'Guest care',
-    contactText: 'You do not need an account to book. Send a request, call the spa, or message us on WhatsApp.',
+    contactText: 'You do not need an account to book. Send a request, call the spa, or message us on Zalo.',
     accountBook: 'Go to appointment form',
     remove: 'Remove',
     continueShopping: 'Explore treatments',
@@ -206,16 +206,6 @@ function Home() {
 
       <a className="floating-call" href="tel:08686868686" aria-label={language === 'vi' ? 'Gọi Anh Thơ Spa' : 'Call Anh Tho Spa'}>
         <Icon name="phone" size={24} />
-      </a>
-      <a
-        className="floating-message"
-        href="https://wa.me/8486868686"
-        target="_blank"
-        rel="noreferrer"
-        aria-label={language === 'vi' ? 'Nhắn tin WhatsApp cho Anh Thơ Spa' : 'Message Anh Tho Spa on WhatsApp'}
-        title={language === 'vi' ? 'Nhắn tin WhatsApp' : 'Message on WhatsApp'}
-      >
-        <Icon name="whatsapp" size={25} />
       </a>
 
       <section className="services-section" id="services">

@@ -1,15 +1,29 @@
 @import './fonts.css';
 
 :root {
-  --paper: #f0eae1;
-  --rose: #bd797c;
-  --rose-deep: #8d2830;
-  --ink: #211d1a;
+  --paper: #fbf8f3;
+  --surface: #fffdfa;
+  --surface-soft: #f5efe8;
+  --rose: #a35f68;
+  --rose-deep: #78444d;
+  --ink: #382f2d;
+  --muted: #746862;
+  --champagne: #b69a68;
+  --sage: #e8eee7;
+  --line: #e6dcd3;
+  --success: #52715b;
+  --success-soft: #e8f0e7;
+  --warning: #95672f;
+  --warning-soft: #faf0dc;
+  --info: #5c7489;
+  --info-soft: #e9eff3;
+  --danger: #9d4e59;
+  --danger-soft: #f5e7e8;
   --sans: Arial, 'Helvetica Neue', sans-serif;
   --mono: 'Courier New', monospace;
 
   color: var(--ink);
-  background: #f0eae1;
+  background: var(--paper);
   font-family: var(--sans);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -40,13 +54,13 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 2px solid #a55a5d;
+  outline: 2px solid var(--rose);
   outline-offset: 3px;
 }
 
 ::selection {
   color: #fff;
-  background: #a8686c;
+  background: var(--rose-deep);
 }
 
 #root {
@@ -55,14 +69,6 @@ select:focus-visible {
 }
 
 .site-shell, .admin-page {
-  --paper: #fffaf6;
-  --rose: #a4515b;
-  --rose-deep: #7d3745;
-  --ink: #492f30;
-  --muted: #705756;
-  --champagne: #c19a62;
-  --sage: #e5ede2;
-  --line: #e9d9cd;
   --sans: 'Be Vietnam Pro', Arial, sans-serif;
   --serif: 'Cormorant Garamond', Georgia, serif;
   --gutter: max(6vw, (100vw - 1360px) / 2);
@@ -73,6 +79,8 @@ select:focus-visible {
 
 .site-shell.high-contrast {
   --paper: white;
+  --surface: white;
+  --surface-soft: #f7f1ec;
   --ink: #150c0d;
   --muted: #281916;
   --rose: #76132b;
@@ -80,6 +88,14 @@ select:focus-visible {
   --champagne: #745321;
   --line: #785957;
   --sage: #f5fff2;
+  --success: #245332;
+  --success-soft: #e9f5e9;
+  --warning: #744600;
+  --warning-soft: #fff1ce;
+  --info: #31536d;
+  --info-soft: #e9f2f8;
+  --danger: #76132b;
+  --danger-soft: #fae7e9;
 }
 
 html:has(.site-shell) {
@@ -94,18 +110,28 @@ html:has(.site-shell) {
 
 [data-theme="night"] {
   color-scheme: dark;
-  background: #21171f;
+  background: #241b20;
 }
 
 [data-theme="night"] :is(.site-shell:not(.high-contrast), .admin-page) {
-  --paper: #291e27;
-  --ink: #fceddf;
-  --muted: #e3c9c2;
-  --rose: #ae505f;
-  --rose-deep: #f5b8bc;
-  --line: #59404c;
-  --sage: #33413a;
-  --champagne: #e2ba81;
+  --paper: #241b20;
+  --surface: #2d2329;
+  --surface-soft: #352a30;
+  --ink: #f2e9e3;
+  --muted: #d0bdb9;
+  --rose: #c17b85;
+  --rose-deep: #e9b4b8;
+  --line: #51414a;
+  --sage: #344139;
+  --champagne: #cfb580;
+  --success: #a9c7ad;
+  --success-soft: #34473b;
+  --warning: #e3bf7c;
+  --warning-soft: #473925;
+  --info: #acc5d5;
+  --info-soft: #303e48;
+  --danger: #e4a1a7;
+  --danger-soft: #4a2f37;
 }
 [data-theme="night"] .high-contrast { color-scheme: light; }
 [data-theme="night"] .site-shell:not(.high-contrast) :is(.hero-copy h1 em, .lotus, .eyebrow, .hero-kicker, .service-card-copy h3) { color: #f1b0b6; }

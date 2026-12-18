@@ -7,6 +7,16 @@
 /* Settings row inside the mobile menu: hidden everywhere by default */
 .mobile-prefs { display: none; }
 
+/* WhatsApp was removed: Zalo takes its slot above the call button */
+.site-shell:has(.floating-call) .floating-zalo { bottom: 84px; }
+.site-shell:not(:has(.floating-call)) .floating-zalo { bottom: 25px; }
+.footer-zalo-mark {
+  display: inline-grid; place-items: center;
+  width: 18px; height: 18px; border-radius: 6px;
+  background: #1e64a8; color: #fff;
+  font: 700 11px/1 system-ui, sans-serif;
+}
+
 @media (max-width: 760px) {
   /* ---------- Header: logo · search · bag · menu ---------- */
   .site-header .header-tools > .sound-toggle,
@@ -87,7 +97,7 @@
     width: 48px; height: 48px;
     font-size: 13px;
   }
-  /* Call + WhatsApp live in the footer / menu on phones */
+  /* The call button lives in the footer on phones */
   .floating-call, .floating-message,
   :is(.cart-floating-links, .checkout-floating-links, .detail-floating-links, .booking-floating-links) { display: none !important; }
 

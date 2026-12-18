@@ -88,9 +88,7 @@ export function Footer({
             </div>
             <a className="footer-contact-row" href={phoneHref}><Icon name="phone" size={17}/>{phoneNumber}</a>
             <div className="footer-contact-row">
-              <Icon name="whatsapp" size={18}/>
-              <a href="https://wa.me/8486868686" target="_blank" rel="noreferrer">WhatsApp</a>
-              <span className="footer-dot" aria-hidden="true"/>
+              <span className="footer-zalo-mark" aria-hidden="true">Z</span>
               <a href={import.meta.env.VITE_ZALO_URL || 'https://zalo.me/8486868686'} target="_blank" rel="noreferrer">Zalo</a>
             </div>
           </section>

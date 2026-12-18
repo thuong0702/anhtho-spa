@@ -107,7 +107,7 @@ export default function Cart() {
         <section className="cart-delivery-banner"><div className="delivery-art" aria-hidden="true"><span className="delivery-sun" /><span className="delivery-road" /><span className="delivery-truck">🚚</span></div><div><span>{en ? 'CAREFULLY PACKED FOR YOU' : 'GIAO HÀNG CHU ĐÁO'}</span><h2>{en ? 'A little self-care, delivered to your door' : 'Trao gửi yêu thương, chăm sóc tận nhà'}</h2><p>{en ? 'We will contact you to confirm your order and delivery details.' : 'Chúng tôi sẽ liên hệ xác nhận đơn hàng và thông tin giao nhận cùng bạn.'}</p></div></section>
       </section>
 
-      <div className="cart-floating-links"><a className="floating-call" href="tel:08686868686" aria-label={en ? 'Call Anh Tho Spa' : 'Gọi Anh Thơ Spa'}><Icon name="phone" size={22} /></a><a className="floating-message" href="https://wa.me/8486868686" target="_blank" rel="noreferrer" aria-label={en ? 'Message on WhatsApp' : 'Nhắn tin WhatsApp'}><Icon name="whatsapp" size={24} /></a></div>
+      <div className="cart-floating-links"><a className="floating-call" href="tel:08686868686" aria-label={en ? 'Call Anh Tho Spa' : 'Gọi Anh Thơ Spa'}><Icon name="phone" size={22} /></a></div>
       <Footer language={language} />
     </main>
   )

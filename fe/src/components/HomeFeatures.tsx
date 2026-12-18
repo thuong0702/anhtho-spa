@@ -15,7 +15,7 @@ export function HomeFeatures({ en }: { en: boolean }) {
         <select className="spa-field" aria-label={en ? 'Gift amount' : 'Mệnh giá'} value={value} onChange={e => setValue(e.target.value)}>
           <option>500.000đ</option><option>1.000.000đ</option><option>1.500.000đ</option>
         </select>
-        <a className="mt-auto text-sm text-white underline underline-offset-4" href={'https://wa.me/8486868686?text=' + encodeURIComponent('Tôi muốn hỏi về thẻ quà tặng ' + value)}>{en ? 'Ask about a gift card' : 'Hỏi mua thẻ quà tặng'} →</a>
+        <a className="mt-auto text-sm text-white underline underline-offset-4" href={import.meta.env.VITE_ZALO_URL || 'https://zalo.me/8486868686'} target="_blank" rel="noreferrer">{en ? 'Ask about a gift card' : 'Hỏi mua thẻ quà tặng'} →</a>
       </Card>
       <Card className="flex flex-col items-start gap-4 bg-leaf">
         <span className="text-xs tracking-[.2em]">ANH THƠ · MEMBER</span>

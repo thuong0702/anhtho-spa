@@ -30,7 +30,7 @@ export default function Checkout() {
   const [highContrast, setHighContrast] = useState(false)
   const orderItems = readOrderItems(useProductBag())
   const [payment, setPayment] = useState<Payment>('cod')
-  const [result, setResult] = useState<{ link?: string; order?: string; amount: number } | null>(null)
+  const [result, setResult] = useState<{ link?: string; order?: string; amount: number; message?: string; copied?: boolean } | null>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState(false)
   const gift = sessionStorage.getItem('anhtho-gift') === 'yes'
@@ -86,9 +86,11 @@ export default function Checkout() {
       `Tổng thanh toán: ${formatPrice(total)}`,
       `Phương thức: ${paymentLabel}`,
     ].filter(Boolean).join('\n')
-    const link = `https://wa.me/8486868686?text=${encodeURIComponent(message)}`
+    // Zalo links cannot carry a prefilled message: copy the order, then open the spa's Zalo chat.
+    const link = import.meta.env.VITE_ZALO_URL || 'https://zalo.me/8486868686'
+    const copied = await navigator.clipboard?.writeText(message).then(() => true, () => false) ?? false
     window.open(link, '_blank', 'noopener,noreferrer')
-    setResult({ link, amount: total })
+    setResult({ link, amount: total, message, copied })
   }
 
   return (
@@ -102,8 +104,11 @@ export default function Checkout() {
         <h1 className="text-4xl">{result.order ? (en ? 'Order received' : 'Đặt hàng thành công') : (en ? 'Order request ready' : 'Đã tạo yêu cầu đặt hàng')}</h1>
         <p>{result.order && result.order + ' · '}{formatPrice(result.amount)}</p>
         <p className="spa-body">{result.order ? (en ? 'Payment status will be confirmed separately.' : 'Trạng thái thanh toán sẽ được xác nhận riêng.') :
-          (en ? 'Send the prepared WhatsApp message to request confirmation. Payment has not been taken.' : 'Hãy gửi tin nhắn đã soạn trên WhatsApp để spa xác nhận. Bạn chưa bị trừ tiền.')}</p>
-        {result.link && <a className="spa-button" rel="noopener noreferrer" target="_blank" href={result.link}>{result.order ? (en ? 'Continue to payment' : 'Tiếp tục thanh toán') : 'WhatsApp ↗'}</a>}
+          result.copied
+            ? (en ? 'Your order has been copied. Paste it into the Zalo chat with the spa and send it to confirm. Payment has not been taken.' : 'Đơn hàng đã được sao chép. Hãy dán vào khung chat Zalo với spa và gửi để được xác nhận. Bạn chưa bị trừ tiền.')
+            : (en ? 'Copy the order below and send it to the spa on Zalo to confirm. Payment has not been taken.' : 'Hãy sao chép đơn hàng bên dưới và gửi cho spa qua Zalo để được xác nhận. Bạn chưa bị trừ tiền.')}</p>
+        {result.message && <textarea className="spa-field min-h-40 w-full text-left text-sm" readOnly value={result.message} aria-label={en ? 'Order details' : 'Nội dung đơn hàng'} onFocus={(event) => event.currentTarget.select()} />}
+        {result.link && <a className="spa-button" rel="noopener noreferrer" target="_blank" href={result.link}>{result.order ? (en ? 'Continue to payment' : 'Tiếp tục thanh toán') : (en ? 'Open Zalo ↗' : 'Mở Zalo ↗')}</a>}
         <div>{result.order ? <a href="/products" className="text-wine">{en ? 'Keep shopping' : 'Tiếp tục mua sắm'}</a> :
           <Button variant="outline" onClick={() => setResult(null)}>{en ? 'Edit request' : 'Sửa yêu cầu'}</Button>}</div>
       </Card> : <form className="checkout-layout" onSubmit={submitOrder}>
@@ -132,7 +137,7 @@ export default function Checkout() {
                 <input type="radio" name="payment" value={method} checked={payment===method} onChange={() => setPayment(method)}/>{method}
               </label>)}
             </div>
-            {!checkoutUrl && <p className="spa-body mt-4">{en ? 'Choose your preferred method. The spa will send payment instructions after confirming your request on WhatsApp.' : 'Chọn phương thức mong muốn. Spa sẽ gửi hướng dẫn thanh toán sau khi xác nhận yêu cầu qua WhatsApp.'}</p>}
+            {!checkoutUrl && <p className="spa-body mt-4">{en ? 'Choose your preferred method. The spa will send payment instructions after confirming your request on Zalo.' : 'Chọn phương thức mong muốn. Spa sẽ gửi hướng dẫn thanh toán sau khi xác nhận yêu cầu qua Zalo.'}</p>}
           </section>
         </div>
 
@@ -143,13 +148,13 @@ export default function Checkout() {
           {discount > 0 && <div><span>{coupon}</span><strong>−{formatPrice(discount)}</strong></div>}
           {gift && <p className="spa-body">{en ? 'Gift wrapping requested' : 'Có yêu cầu gói quà'}</p>}
           <div className="checkout-grand-total"><span>{en ? 'Total payment' : 'Tổng thanh toán'}</span><strong>{formatPrice(total)}</strong></div>
-          <button type="submit" disabled={!items.length || pending}>{pending ? '…' : checkoutUrl ? (en ? 'Place order' : 'Đặt hàng ngay') : (en ? 'Prepare WhatsApp order' : 'Tạo đơn qua WhatsApp')} →</button>
+          <button type="submit" disabled={!items.length || pending}>{pending ? '…' : checkoutUrl ? (en ? 'Place order' : 'Đặt hàng ngay') : (en ? 'Send order via Zalo' : 'Gửi đơn qua Zalo')} →</button>
           {error && <p role="alert">{en ? 'Could not confirm the order. Contact the spa before retrying.' : 'Chưa xác nhận được đơn hàng. Vui lòng liên hệ spa trước khi thử lại.'}</p>}
           <p className="checkout-secure-note">♧ {en ? 'Your information is kept private and only used to deliver your order.' : 'Thông tin của bạn được bảo mật và chỉ dùng để giao hàng.'}</p>
         </aside>
       </form>}
 
-      <div className="checkout-floating-links"><a className="floating-call" href="tel:08686868686" aria-label={en ? 'Call Anh Tho Spa' : 'Gọi Anh Thơ Spa'}><Icon name="phone" size={22} /></a><a className="floating-message" href="https://wa.me/8486868686" target="_blank" rel="noreferrer" aria-label={en ? 'Message on WhatsApp' : 'Nhắn tin WhatsApp'}><Icon name="whatsapp" size={24} /></a></div>
+      <div className="checkout-floating-links"><a className="floating-call" href="tel:08686868686" aria-label={en ? 'Call Anh Tho Spa' : 'Gọi Anh Thơ Spa'}><Icon name="phone" size={22} /></a></div>
       <Footer language={language} />
     </main>
   )

@@ -120,7 +120,7 @@ export default function Products() {
               {en ? item.en : item.vi}
             </button>
           ))}
-          <a className="product-advice" href="https://wa.me/8486868686" target="_blank" rel="noreferrer">
+          <a className="product-advice" href={import.meta.env.VITE_ZALO_URL || 'https://zalo.me/8486868686'} target="_blank" rel="noreferrer">
             <img src="/products/cream.svg" alt="" />
             <span>{en ? 'Need help choosing the right product?' : 'Tư vấn sản phẩm phù hợp với làn da của bạn'}</span>
             <b>{en ? 'Chat with us' : 'Liên hệ ngay'} →</b>
@@ -172,7 +172,6 @@ export default function Products() {
 
       <div className="product-floating-links">
         <a className="floating-call" href="tel:08686868686" aria-label={en ? 'Call Anh Tho Spa' : 'Gọi Anh Thơ Spa'}><Icon name="phone" size={22} /></a>
-        <a className="floating-message" href="https://wa.me/8486868686" target="_blank" rel="noreferrer" aria-label={en ? 'Message on WhatsApp' : 'Nhắn tin WhatsApp'}><Icon name="whatsapp" size={24} /></a>
       </div>
       <Footer language={language} />
 

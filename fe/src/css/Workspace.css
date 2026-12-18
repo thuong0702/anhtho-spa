@@ -210,4 +210,151 @@
       grid-template-columns: minmax(0,1fr);
     }
   }
+
+  /* Shared spa palette for every admin screen. */
+  .admin-page {
+    --admin-canvas: var(--paper);
+    --admin-surface: var(--surface);
+    --admin-soft: var(--surface-soft);
+    --admin-line: var(--line);
+    --admin-ink: var(--ink);
+    --admin-muted: var(--muted);
+    background: var(--admin-canvas);
+    color: var(--admin-ink);
+  }
+  .admin-page .admin-sidebar {
+    background: var(--admin-soft);
+    border-color: var(--admin-line);
+  }
+  .admin-page .admin-brand { background: var(--admin-surface); }
+  .admin-page .admin-brand-mark {
+    border-color: var(--champagne);
+    color: var(--rose-deep);
+    background: radial-gradient(circle at 48% 44%, var(--surface), var(--sage));
+  }
+  .admin-page .admin-topbar {
+    background: color-mix(in srgb, var(--admin-surface) 94%, transparent);
+    border-color: var(--admin-line);
+  }
+  .admin-page :is(.admin-nav,.admin-sidebar-bottom) a { color: var(--ink); }
+  .admin-page .admin-nav a.active { background: var(--rose); color: #fff; }
+  .admin-page :is(.admin-nav a:not(.active):hover,.admin-sidebar-bottom a:hover) {
+    background: color-mix(in srgb, var(--sage) 78%, var(--surface));
+  }
+  .admin-page :is(.admin-panel,.admin-stat-card,[class$="-stat"]) {
+    border-color: var(--admin-line);
+    background: var(--admin-surface);
+    box-shadow: 0 5px 18px rgb(67 47 42 / 5%);
+  }
+  .admin-page :is(.admin-panel-heading h2,.admin-stat-copy>strong,[class$="-stat"] strong) { color: var(--ink); }
+  .admin-page :is(.admin-panel-heading p,.admin-stat-copy p,.admin-stat-copy small,[class$="-stat"] p,[class$="-stat"] small) { color: var(--muted); }
+  .admin-page :is(.admin-welcome-row h1,[class$="-heading"] h1) { color: var(--rose-deep); }
+  .admin-page :is(.admin-welcome,.admin-eyebrow,[class$="-heading"] p) { color: var(--rose); }
+  .admin-page :is(.admin-date-control,.admin-clock,[class$="-heading"] time) {
+    border-color: var(--line);
+    color: var(--ink);
+    background: var(--surface-soft);
+    box-shadow: none;
+  }
+  .admin-page .admin-date-control>span,
+  .admin-page .admin-date-control>b { color: var(--rose); }
+  .admin-page .admin-date-control small { color: var(--muted); }
+  .admin-page :is(.admin-search,.admin-orders-search,.admin-product-search,.admin-service-search,.admin-booking-search,.admin-booking-date) {
+    border-color: var(--line);
+    color: var(--rose);
+    background: var(--surface-soft);
+  }
+  .admin-page :is(.admin-search input,.admin-orders-search input,.admin-product-search input,.admin-service-search input,.admin-booking-search input,.admin-booking-date input) { color: var(--ink); }
+  .admin-page .admin-workspace select {
+    border-color: var(--line);
+    color: var(--ink);
+    background-color: var(--surface);
+  }
+  .admin-page .admin-workspace select:is(.admin-order-status--pending,.admin-order-status--shipping,.admin-order-status--delivered,.admin-order-status--cancelled,.admin-booking-status--pending,.admin-booking-status--confirmed,.admin-booking-status--arrived,.admin-booking-status--cancelled) {
+    background-color: var(--surface-soft);
+  }
+  .admin-page .admin-workspace select:is(.admin-order-status--pending,.admin-booking-status--pending) { color: var(--warning); background-color: var(--warning-soft); }
+  .admin-page .admin-workspace select:is(.admin-order-status--shipping,.admin-booking-status--confirmed) { color: var(--info); background-color: var(--info-soft); }
+  .admin-page .admin-workspace select:is(.admin-order-status--delivered,.admin-booking-status--arrived) { color: var(--success); background-color: var(--success-soft); }
+  .admin-page .admin-workspace select:is(.admin-order-status--cancelled,.admin-booking-status--cancelled) { color: var(--danger); background-color: var(--danger-soft); }
+  .admin-page :is(.admin-orders-search>span,.admin-product-search>span,.admin-service-search>span,.admin-booking-search>span) { color: var(--rose); }
+  .admin-page table th,
+  .admin-page table.manageable th:last-child {
+    color: var(--muted);
+    background: var(--surface-soft);
+  }
+  .admin-page table td,
+  .admin-page .admin-table-scroll td { border-color: var(--line); color: var(--muted); }
+  .admin-page table.manageable td:last-child { background: var(--surface); }
+  .admin-page table tbody tr:hover { background: color-mix(in srgb, var(--surface-soft) 72%, var(--surface)); }
+  .admin-page :is(.admin-order-id,.admin-booking-id,.admin-booking-time,.admin-order-total,.admin-service-id,.admin-product-price) { color: var(--rose-deep); }
+  .admin-page :is(.admin-order-customer>b,.admin-booking-customer,.admin-product-name,.admin-user-person b,.admin-extra-table td b) { color: var(--ink); }
+  .admin-page :is(.admin-orders-pagination,.admin-bookings-pagination,.admin-products-pagination,.admin-services-pagination) { color: var(--muted); }
+  .admin-page :is(.admin-orders-pagination,.admin-bookings-pagination,.admin-products-pagination,.admin-services-pagination) button {
+    border-color: var(--line);
+    color: var(--muted);
+    background: var(--surface);
+  }
+  .admin-page :is(.admin-orders-pagination,.admin-bookings-pagination,.admin-products-pagination,.admin-services-pagination) button.active {
+    border-color: var(--rose);
+    color: #fff;
+    background: var(--rose);
+  }
+  .admin-page :is(.admin-order-status--pending,.admin-booking-status--pending,.admin-product-status--low,.admin-service-status.paused,.admin-status--orange,.admin-extra-pill.is-low) { color: var(--warning); background: var(--warning-soft); }
+  .admin-page :is(.admin-order-status--shipping,.admin-booking-status--confirmed,.admin-status--blue,.admin-product-category--wellness) { color: var(--info); background: var(--info-soft); }
+  .admin-page :is(.admin-order-status--delivered,.admin-booking-status--arrived,.admin-product-status--selling,.admin-service-status:not(.paused),.admin-user-status:not(.locked),.admin-status--green,.admin-extra-pill.is-active) { color: var(--success); background: var(--success-soft); }
+  .admin-page :is(.admin-order-status--cancelled,.admin-booking-status--cancelled,.admin-product-status--stopped,.admin-user-status.locked,.admin-extra-pill.is-off) { color: var(--danger); background: var(--danger-soft); }
+  .admin-page :is(.admin-stat-icon--pink,.admin-stat-icon--purple,.admin-stat-icon--coral,.admin-stat-icon--rose,.admin-order-stat-icon--total,.admin-booking-stat-icon--today,.admin-product-stat-icon--products,.admin-product-stat-icon--selling) { color: var(--rose); background: var(--danger-soft); }
+  .admin-page :is(.admin-stat-icon--amber,.admin-order-stat-icon--pending,.admin-booking-stat-icon--pending,.admin-product-stat-icon--low) { color: var(--warning); background: var(--warning-soft); }
+  .admin-page :is(.admin-stat-icon--blue,.admin-order-stat-icon--shipping,.admin-booking-stat-icon--confirmed,.admin-product-stat-icon--stopped) { color: var(--info); background: var(--info-soft); }
+  .admin-page :is(.admin-order-stat-icon--delivered,.admin-booking-stat-icon--arrived) { color: var(--success); background: var(--success-soft); }
+  .admin-page :is(.admin-product-category,.admin-service-category,.admin-type--service,.user-role-tag--customer,.user-role-tag--admin) { color: var(--rose-deep); background: var(--danger-soft); }
+  .admin-page :is(.admin-product-category--body,.admin-product-category--hair,.admin-service-category--relax,.admin-type--product) { color: var(--success); background: var(--success-soft); }
+  .admin-page :is(.admin-product-category--gift,.admin-service-category--technology,.user-role-tag--staff) { color: var(--info); background: var(--info-soft); }
+  .admin-page :is(.admin-orders-notice,.admin-bookings-notice,.admin-products-notice,.admin-services-notice,.admin-extra-notice) {
+    border-color: color-mix(in srgb, var(--success) 25%, var(--line));
+    color: var(--success);
+    background: var(--success-soft);
+  }
+  .admin-page :is(.admin-order-actions button,.admin-booking-actions button,.admin-booking-actions a,.admin-product-actions button,.admin-service-actions button,.admin-user-actions button) {
+    border-color: var(--line);
+    color: var(--rose);
+    background: var(--surface);
+  }
+  .admin-page :is(.admin-order-actions button:hover,.admin-booking-actions button:hover,.admin-booking-actions a:hover,.admin-product-actions button:hover,.admin-service-actions button:hover,.admin-user-actions button:hover) {
+    border-color: var(--rose);
+    color: #fff;
+    background: var(--rose);
+  }
+  .admin-page :is(.admin-product-add,.admin-service-add,.admin-extra-primary,.transaction-submit-actions button[type="submit"]) {
+    border-color: var(--rose);
+    color: #fff;
+    background: var(--rose);
+  }
+  .admin-page :is(.admin-product-add,.admin-service-add,.admin-extra-primary,.transaction-submit-actions button[type="submit"]):hover:not(:disabled) {
+    border-color: var(--rose-deep);
+    background: var(--rose-deep);
+  }
+  .admin-page :is(.admin-order-delete-selected,.admin-products-bulk-delete,.admin-services-bulk-delete,.admin-review-delete) {
+    border-color: color-mix(in srgb, var(--danger) 30%, var(--line));
+    color: var(--danger);
+    background: var(--danger-soft);
+  }
+  .admin-page :is(.admin-panel-heading>button,.admin-table-panel .admin-panel-heading>a,.admin-profile-popover>a) { color: var(--rose-deep); }
+  .admin-page .legend-total { background: var(--rose); }
+  .admin-page .legend-online { background: var(--champagne); }
+  .admin-page .legend-store { background: var(--sage); }
+  .admin-page .chart-gridline { stroke: var(--line); }
+  .admin-page .chart-area-main { fill: var(--rose); }
+  .admin-page .chart-line-main,.admin-page .chart-point { stroke: var(--rose); }
+  .admin-page .chart-line-online { stroke: var(--champagne); }
+  .admin-page .chart-line-store { stroke: var(--success); }
+  .admin-page .admin-donut { background: conic-gradient(var(--rose) 0 65%, var(--champagne) 65% 100%); }
+  .admin-page .admin-donut>div { background: var(--surface); }
+  .admin-page .admin-footer { border-color: var(--line); color: var(--muted); background: var(--surface-soft); }
+  .admin-page :is(.admin-footer-brand,.admin-social a) { color: var(--rose-deep); }
+  .admin-page :is(.admin-search,.admin-orders-search,.admin-product-search,.admin-service-search,.admin-booking-search,.admin-booking-date):focus-within {
+    outline: 2px solid color-mix(in srgb, var(--rose) 32%, transparent);
+    outline-offset: 1px;
+  }
 }
