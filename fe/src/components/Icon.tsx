@@ -1,4 +1,9 @@
 export type IconName =
+  | 'menu'
+  | 'close'
+  | 'audio'
+  | 'muted'
+  | 'arrow'
   | 'home'
   | 'search'
   | 'calendar'
@@ -22,13 +27,22 @@ export function Icon({ name, size = 21 }: IconProps) {
     viewBox: '0 0 24 24',
     fill: 'none',
     stroke: 'currentColor',
-    strokeWidth: 1.8,
+    strokeWidth: 1.6,
     strokeLinecap: 'round' as const,
     strokeLinejoin: 'round' as const,
     'aria-hidden': true as const,
   }
 
   switch (name) {
+    case 'menu':
+      return <svg {...shared}><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    case 'close':
+      return <svg {...shared}><path d="M5 5l14 14M5 19 19 5"/></svg>
+    case 'arrow':
+      return <svg {...shared}><path d="M2 12h20m-7-7 7 7-7 7"/></svg>
+    case 'audio':
+    case 'muted':
+      return <svg {...shared}><path d="M3 9h4l5-5v16l-5-5H3z"/>{name === 'audio' ? <path d="M15.5 8a6 6 0 0 1 0 8M18.5 5a10 10 0 0 1 0 14"/> : <path d="m16 10 5 5m0-5-5 5"/>}</svg>
     case 'home':
       return <svg {...shared}><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9M9 21v-7h6v7"/></svg>
     case 'search':
@@ -42,7 +56,7 @@ export function Icon({ name, size = 21 }: IconProps) {
     case 'bag':
       return <svg {...shared}><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>
     case 'user':
-      return <svg {...shared}><circle cx="10" cy="7" r="4"/><path d="M3 21c.5-4.3 3-6.5 7-6.5 2 0 3.5.5 4.7 1.6M19 14v7M15.5 17.5h7"/></svg>
+      return <svg {...shared}><circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>
     case 'phone':
       return <svg {...shared}><path d="M6.6 3.5 9 3l2 4.5-2 1.7a15 15 0 0 0 5.8 5.8l1.7-2 4.5 2-.5 2.4a3 3 0 0 1-3.3 2.4C10 19 5 14 4.2 6.8a3 3 0 0 1 2.4-3.3Z"/></svg>
     case 'location':

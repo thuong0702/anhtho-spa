@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
+import { useClock } from '../../components/useClock'
 import { Icon } from '../../components/Icon'
-import '../../css/AdminDashboard.css'
+import { AdminShell } from '../../components/AdminShell'
 
 const stats = [
   { icon: '₫', label: 'Tổng doanh thu', value: '15.680.000đ', trend: '18%', note: 'so với tháng trước', tone: 'pink' },
@@ -35,19 +36,6 @@ const transactions = [
   ['#GD005', 'Dịch vụ', 'Phạm Thu Hà', '980.000đ', '09/11 13:12'],
 ]
 
-const menu = [
-  { icon: '⌂', label: 'Tổng quan', href: '#overview' },
-  { icon: '♙', label: 'Quản lý người dùng', href: '/admin/users' },
-  { icon: '▧', label: 'Quản lý sản phẩm', href: '/admin/products' },
-  { icon: '❋', label: 'Quản lý dịch vụ', href: '/admin/services' },
-  { icon: '▦', label: 'Quản lý danh mục', href: '/admin/categories' },
-  { icon: '🛒', label: 'Quản lý đơn hàng', href: '/admin/orders' },
-  { icon: 'calendar', label: 'Quản lý đặt lịch', href: '/admin/bookings' },
-  { icon: '◇', label: 'Quản lý khuyến mãi', href: '/admin/promotions' },
-  { icon: '▤', label: 'Quản lý kho', href: '/admin/inventory' },
-  { icon: '☆', label: 'Quản lý đánh giá', href: '/admin/reviews' },
-  { icon: '▣', label: 'Giao dịch tại cửa hàng', href: '/admin/transactions' },
-]
 
 function TrendChart() {
   return <div className="admin-chart" role="img" aria-label="Biểu đồ doanh thu bảy ngày gần nhất">
@@ -72,41 +60,14 @@ function StatusPill({ value }: { value: string }) {
 export default function AdminDashboard() {
   const [search, setSearch] = useState('')
   const [period, setPeriod] = useState('Hôm nay')
-  const [now, setNow] = useState(() => new Date())
-  const [active, setActive] = useState('Tổng quan')
-  const [notificationsOpen, setNotificationsOpen] = useState(false)
-  const [profileOpen, setProfileOpen] = useState(false)
-  const [sidebarOpen, setSidebarOpen] = useState(false)
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 30_000)
-    return () => window.clearInterval(timer)
-  }, [])
+  const now = useClock()
 
   const filterRows = (rows: string[][]) => rows.filter((row) => row.join(' ').toLocaleLowerCase('vi').includes(search.trim().toLocaleLowerCase('vi')))
-  const visibleOrders = useMemo(() => filterRows(orders), [search])
-  const visibleBookings = useMemo(() => filterRows(bookings), [search])
-  const visibleTransactions = useMemo(() => filterRows(transactions), [search])
+  const visibleOrders = filterRows(orders)
+  const visibleBookings = filterRows(bookings)
+  const visibleTransactions = filterRows(transactions)
 
-  return <div className="admin-page" id="overview">
-    <aside className={`admin-sidebar${sidebarOpen ? ' admin-sidebar--open' : ''}`}>
-      <a className="admin-brand" href="/admin" aria-label="Anh Thơ Admin"><span className="admin-brand-mark"><b>ANH THƠ</b><small>BEAUTY &amp; SPA</small></span></a>
-      <nav className="admin-nav" aria-label="Điều hướng quản trị">
-        {menu.map((item) => <a key={item.label} className={active === item.label ? 'active' : ''} href={item.href} onClick={() => { setActive(item.label); setSidebarOpen(false) }}><span aria-hidden="true">{item.icon === 'calendar' ? <Icon name="calendar" size={20} /> : item.icon}</span>{item.label}</a>)}
-      </nav>
-      <div className="admin-sidebar-bottom"><a href="/admin/settings" onClick={() => setActive('Cài đặt')}><span>⚙</span>Cài đặt</a><a href="/login"><span>⇥</span>Đăng xuất <b>→</b></a></div>
-    </aside>
-
-    <div className="admin-workspace">
-      <header className="admin-topbar">
-        <button className="admin-menu-toggle" type="button" onClick={() => setSidebarOpen((value) => !value)} aria-label="Mở menu">☰</button>
-        <label className="admin-search"><span aria-hidden="true">⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm kiếm đơn hàng, khách hàng..." /></label>
-        <div className="admin-topbar-actions">
-          <div className="admin-popover-wrap"><button className="admin-notification" type="button" onClick={() => setNotificationsOpen((value) => !value)} aria-label="Thông báo">♧<i>3</i></button>{notificationsOpen && <div className="admin-popover"><b>Thông báo mới</b><p>3 đơn hàng đang chờ xác nhận.</p><p>2 lịch hẹn sắp diễn ra hôm nay.</p></div>}</div>
-          <div className="admin-popover-wrap"><button className="admin-profile" type="button" onClick={() => setProfileOpen((value) => !value)}><span className="admin-avatar">A</span><span><b>admin</b><small>Quản trị viên</small></span><i>⌄</i></button>{profileOpen && <div className="admin-popover admin-profile-popover"><b>Quản trị viên</b><a href="/admin/settings">Cài đặt tài khoản</a><a className="admin-profile-site-link" href="/">Về website người dùng <span aria-hidden="true">↗</span></a><a href="/login">Đăng xuất</a></div>}</div>
-        </div>
-      </header>
-
+  return <AdminShell page="" query={search} search={setSearch}>
       <main className="admin-main">
         <section className="admin-welcome-row">
           <div><p className="admin-eyebrow">ANH THƠ BEAUTY &amp; SPA</p><h1>Tổng quan</h1><p className="admin-welcome">Chào mừng bạn trở lại!<br />Dưới đây là tình hình hoạt động của spa.</p></div>
@@ -122,13 +83,10 @@ export default function AdminDashboard() {
         </section>
 
         <section className="admin-tables-grid">
-          <article className="admin-panel admin-table-panel" id="recent-orders"><div className="admin-panel-heading"><div><h2>Đơn hàng gần đây</h2><p>Cập nhật mới nhất</p></div><a href="#recent-orders">Xem tất cả →</a></div><div className="admin-table-scroll"><table><thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Tổng tiền</th><th>Trạng thái</th><th>Thời gian</th></tr></thead><tbody>{visibleOrders.map((row) => <tr key={row[0]}>{row.map((cell, index) => <td key={index}>{index === 3 ? <StatusPill value={cell} /> : cell}</td>)}</tr>)}</tbody></table>{!visibleOrders.length && <p className="admin-no-results">Không tìm thấy đơn hàng phù hợp.</p>}</div></article>
+          <article className="admin-panel admin-table-panel" id="recent-orders"><div className="admin-panel-heading"><div><h2>Đơn hàng gần đây</h2><p>Cập nhật mới nhất</p></div><a href="/admin/orders">Xem tất cả →</a></div><div className="admin-table-scroll"><table><thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Tổng tiền</th><th>Trạng thái</th><th>Thời gian</th></tr></thead><tbody>{visibleOrders.map((row) => <tr key={row[0]}>{row.map((cell, index) => <td key={index}>{index === 3 ? <StatusPill value={cell} /> : cell}</td>)}</tr>)}</tbody></table>{!visibleOrders.length && <p className="admin-no-results">Không tìm thấy đơn hàng phù hợp.</p>}</div></article>
           <article className="admin-panel admin-table-panel" id="recent-bookings"><div className="admin-panel-heading"><div><h2>Lịch hẹn gần đây</h2><p>Lịch chăm sóc khách hàng</p></div><a href="/admin/bookings">Xem tất cả →</a></div><div className="admin-table-scroll"><table><thead><tr><th>Mã lịch</th><th>Khách hàng</th><th>Dịch vụ</th><th>Thời gian</th><th>Trạng thái</th></tr></thead><tbody>{visibleBookings.map((row) => <tr key={row[0]}>{row.map((cell, index) => <td key={index}>{index === 4 ? <StatusPill value={cell} /> : cell}</td>)}</tr>)}</tbody></table>{!visibleBookings.length && <p className="admin-no-results">Không tìm thấy lịch hẹn phù hợp.</p>}</div></article>
-          <article className="admin-panel admin-table-panel" id="store-transactions"><div className="admin-panel-heading"><div><h2>Giao dịch tại cửa hàng</h2><p>Các giao dịch gần nhất</p></div><a href="#store-transactions">Xem tất cả →</a></div><div className="admin-table-scroll"><table><thead><tr><th>Mã GD</th><th>Loại</th><th>Khách hàng</th><th>Tổng tiền</th><th>Thời gian</th></tr></thead><tbody>{visibleTransactions.map((row) => <tr key={row[0]}>{row.map((cell, index) => <td key={index}>{index === 1 ? <span className={`admin-type admin-type--${cell === 'Dịch vụ' ? 'service' : 'product'}`}>{cell}</span> : cell}</td>)}</tr>)}</tbody></table>{!visibleTransactions.length && <p className="admin-no-results">Không tìm thấy giao dịch phù hợp.</p>}</div></article>
+          <article className="admin-panel admin-table-panel" id="store-transactions"><div className="admin-panel-heading"><div><h2>Giao dịch tại cửa hàng</h2><p>Các giao dịch gần nhất</p></div><a href="/admin/transactions">Xem tất cả →</a></div><div className="admin-table-scroll"><table><thead><tr><th>Mã GD</th><th>Loại</th><th>Khách hàng</th><th>Tổng tiền</th><th>Thời gian</th></tr></thead><tbody>{visibleTransactions.map((row) => <tr key={row[0]}>{row.map((cell, index) => <td key={index}>{index === 1 ? <span className={`admin-type admin-type--${cell === 'Dịch vụ' ? 'service' : 'product'}`}>{cell}</span> : cell}</td>)}</tr>)}</tbody></table>{!visibleTransactions.length && <p className="admin-no-results">Không tìm thấy giao dịch phù hợp.</p>}</div></article>
         </section>
       </main>
-
-      <footer className="admin-footer"><a className="admin-footer-brand" href="/admin"><span>❋</span><b>ANH THƠ</b><small>BEAUTY &amp; SPA</small></a><span>♧ Số 8386 - Nam Đàn, Nghệ An</span><a href="tel:08686868686">☎ 08686868686</a><div className="admin-social"><a href="https://www.tiktok.com" aria-label="TikTok">♪</a><a href="https://www.instagram.com" aria-label="Instagram">◎</a><a href="https://www.facebook.com" aria-label="Facebook">f</a><a href="mailto:hello@anhthobeauty.vn" aria-label="Email">✉</a></div><small>© {now.getFullYear()} Anh Thơ Beauty &amp; Spa. All rights reserved.</small></footer>
-    </div>
-  </div>
+  </AdminShell>
 }

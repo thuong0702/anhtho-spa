@@ -23,6 +23,10 @@ npm run dev
 
 Nếu thay đổi cấu hình database, cập nhật các biến `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` trong `be/.env`. Tự đồng bộ schema được bật trong môi trường development và tắt khi `NODE_ENV=production`.
 
+## CI/CD
+
+GitHub Actions chạy build cho frontend và backend khi push lên `develop` hoặc `main`, và khi mở pull request vào một trong hai nhánh. Vercel đã kết nối với GitHub để tự tạo preview deployment cho `develop` và production deployment cho `main`.
+
 ## Chức năng trang chủ
 
 - Thanh điều hướng cuộn đến từng khu vực; tìm kiếm lọc dịch vụ theo tên và từ khóa.
