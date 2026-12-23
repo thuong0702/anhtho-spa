@@ -22,7 +22,7 @@ const routes: Record<string, [ComponentType, string, string?]> = {
   '/reset-password': [lazy(() => import('./pages/user/ResetPassword')), 'Đặt lại mật khẩu'],
   '/admin/login': [lazy(() => import('./pages/admin/AdminLogin')), 'Đăng nhập quản trị'],
   '/admin': [lazy(() => import('./pages/admin/AdminDashboard')), 'Tổng quan'],
-  '/admin/users': [lazy(() => import('./pages/admin/AdminUsers')), 'Người dùng'],
+  '/admin/users': [lazy(() => import('./pages/admin/AdminUsers')), 'Tài khoản & phân quyền'],
   '/admin/products': [lazy(() => import('./pages/admin/AdminProducts')), 'Sản phẩm'],
   '/admin/services': [lazy(() => import('./pages/admin/AdminServices')), 'Dịch vụ'],
   '/admin/transactions': [lazy(() => import('./pages/admin/AdminTransactions')), 'Giao dịch'],
@@ -33,6 +33,7 @@ const routes: Record<string, [ComponentType, string, string?]> = {
   '/admin/reviews': [extra('AdminReviews'), 'Đánh giá'],
   '/admin/settings': [extra('AdminSettings'), 'Cài đặt'],
   '/admin/categories': [extra('AdminCategories'), 'Danh mục'],
+  '/staff': [lazy(() => import('./pages/staff/StaffHome')), 'Khu nhân viên'],
 }
 
 const path = location.pathname.replace(/\/$/, '') || '/'

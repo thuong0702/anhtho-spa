@@ -78,3 +78,9 @@ export async function logout(): Promise<void> {
 export function homeFor(user: SessionUser): '/admin' | '/staff' | '/' {
   return user.role === 'admin' ? '/admin' : user.role === 'staff' ? '/staff' : '/'
 }
+
+/** Chữ hiện trong avatar: chữ cái đầu của tên (từ cuối trong họ tên). */
+export function avatarInitial(fullName: string): string {
+  const name = fullName.trim().split(/\s+/).pop() ?? ''
+  return name ? name.charAt(0).toLocaleUpperCase('vi-VN') : '?'
+}

@@ -1,13 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { preference, remember } from '../preferences'
+import { avatarInitial, logout, useSession } from '../session'
+import { ChangePasswordForm } from './ChangePasswordForm'
 import { Icon } from './Icon'
+import { Modal } from './Modal'
 import { NightMode } from './NightMode'
 import { Lotus } from './Lotus'
 import '../css/AdminDashboard.css'
 import '../css/Workspace.css'
 
 const navigation = [
-  ['⌂', 'Tổng quan', '/admin'], ['♙', 'Người dùng', '/admin/users'],
+  ['⌂', 'Tổng quan', '/admin'], ['♙', 'Tài khoản & phân quyền', '/admin/users'],
   ['▧', 'Sản phẩm', '/admin/products'], ['✧', 'Dịch vụ', '/admin/services'],
   ['▦', 'Danh mục', '/admin/categories'], ['▤', 'Đơn hàng', '/admin/orders'],
   ['◷', 'Đặt lịch', '/admin/bookings'], ['◇', 'Khuyến mãi', '/admin/promotions'],
@@ -15,8 +18,16 @@ const navigation = [
   ['▣', 'Giao dịch tại cửa hàng', '/admin/transactions'], ['⚙', 'Cài đặt', '/admin/settings'],
 ]
 
-type Props = { children: ReactNode; page: string; query?: string; search?: (value: string) => void }
-export function AdminShell({ children, page, query, search }: Props) {
+const staffNavigation = [['⌂', 'Tổng quan ca', '/staff']]
+
+type Props = { children: ReactNode; page: string; query?: string; search?: (value: string) => void; area?: 'admin' | 'staff' }
+export function AdminShell({ children, page, query, search, area = 'admin' }: Props) {
+  const user = useSession()
+  const [changing, setChanging] = useState(false)
+  const [changed, setChanged] = useState(false)
+  const home = area === 'staff' ? '/staff' : '/admin'
+  const menu = area === 'staff' ? staffNavigation : navigation
+  const fullName = user?.fullName ?? ''
   const [compact, setCompact] = useState(() => preference('sidebar') === 'compact')
   const [open, setOpen] = useState(false)
   const [profile, setProfile] = useState(false)
@@ -39,11 +50,11 @@ export function AdminShell({ children, page, query, search }: Props) {
   return <div className={`admin-page ${page} ${compact ? 'sidebar-compact' : ''}`}>
     {open && <button className="admin-scrim" aria-label="Đóng menu" onClick={() => setOpen(false)}/>}
     <aside className={`admin-sidebar ${open ? 'admin-sidebar--open' : ''}`}>
-      <a href="/admin" className="flex items-center justify-center gap-3 py-6 text-wine no-underline" aria-label="Anh Thơ Admin">
+      <a href={home} className="flex items-center justify-center gap-3 py-6 text-wine no-underline" aria-label={area === 'staff' ? 'Anh Thơ – Khu nhân viên' : 'Anh Thơ Admin'}>
         <Lotus/><b className="sidebar-text font-display text-2xl tracking-wider">ANH THƠ</b>
       </a>
-      <nav className="admin-nav" aria-label="Điều hướng quản trị">
-        {navigation.map(([symbol,label,href]) => <a key={href} href={href} aria-label={label} title={label}
+      <nav className="admin-nav" aria-label={area === 'staff' ? 'Điều hướng khu nhân viên' : 'Điều hướng quản trị'}>
+        {menu.map(([symbol,label,href]) => <a key={href} href={href} aria-label={label} title={label}
           aria-current={path===href?'page':undefined} className={path===href?'active':''}>
           <span aria-hidden="true">{symbol}</span><b className="sidebar-text font-medium">{label}</b>
         </a>)}
@@ -58,22 +69,30 @@ export function AdminShell({ children, page, query, search }: Props) {
         </label>}
         <div className="admin-topbar-actions">
           <NightMode/>
-          <div className="admin-popover-wrap">
+          {area === 'admin' && <div className="admin-popover-wrap">
             <button className="spa-icon" onClick={() => {setNotifications(!notifications); setProfile(false)}} aria-label="Thông báo"><Icon name="calendar" size={18}/></button>
             {notifications && <div className="admin-popover grid gap-4">
               <a href="/admin/orders">Kiểm tra đơn hàng</a><a href="/admin/bookings">Xem lịch hẹn</a>
             </div>}
-          </div>
+          </div>}
           <div className="admin-popover-wrap">
-            <button className="admin-profile" type="button" onClick={() => {setProfile(!profile); setNotifications(false)}} aria-label="Tài khoản quản trị">
-              <span className="admin-avatar">A</span><span><b>Admin</b><small>Quản trị viên</small></span>
+            <button className="admin-profile" type="button" onClick={() => {setProfile(!profile); setNotifications(false)}} aria-label="Tài khoản của bạn">
+              <span className="admin-avatar">{avatarInitial(fullName)}</span>
+              <span><b>{fullName}</b><small>{user?.role === 'admin' ? 'Quản trị viên' : 'Nhân viên'}</small></span>
             </button>
             {profile && <div className="admin-popover admin-profile-popover">
-              <a href="/admin/settings">Cài đặt tài khoản</a><a href="/">Về website người dùng ↗</a><a href="/login">Đăng xuất</a>
+              <button type="button" onClick={() => {setProfile(false); setChanged(false); setChanging(true)}}>Đổi mật khẩu</button>
+              <a href="/">Về website người dùng ↗</a>
+              <button type="button" onClick={() => void logout().then(() => location.assign('/admin/login'))}>Đăng xuất</button>
             </div>}
           </div>
         </div>
       </header>
+      {changed && <p className="admin-shell-notice" role="status">Đã đổi mật khẩu.
+        <button type="button" aria-label="Đóng thông báo" onClick={() => setChanged(false)}>×</button></p>}
+      {changing && <Modal title="Đổi mật khẩu" onClose={() => setChanging(false)}>
+        <ChangePasswordForm onDone={() => {setChanging(false); setChanged(true)}}/>
+      </Modal>}
       {children}
       <footer className="mt-auto flex flex-wrap justify-between gap-3 border-t border-rim p-5 text-xs text-muted">
         <span>Anh Thơ Beauty &amp; Spa · Nam Đàn, Nghệ An</span><a href="tel:08686868686">08686868686</a>

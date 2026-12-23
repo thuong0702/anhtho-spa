@@ -964,4 +964,28 @@
   .admin-profile-popover>.admin-profile-site-link:hover {
     background: light-dark(#f7dfd8,#432d37);
   }
+  .admin-profile-popover>button {
+    @apply cursor-pointer text-left;
+    padding: 0;
+    border: 0;
+    color: light-dark(#70451f,#fff2eb);
+    background: none;
+    font: inherit;
+  }
+  .admin-shell-notice {
+    @apply flex items-center justify-between gap-3 rounded-lg;
+    margin: 16px clamp(18px,2.4vw,38px) 0;
+    padding: 9px 12px;
+    border: 1px solid light-dark(#d6eadb,#614550);
+    color: light-dark(#38714b,#a4dfbb);
+    background: light-dark(#f1faf2,#372630);
+    font-size: 12px;
+  }
+  .admin-shell-notice button {
+    @apply cursor-pointer;
+    border: 0;
+    color: inherit;
+    background: none;
+    font-size: 18px;
+  }
 }

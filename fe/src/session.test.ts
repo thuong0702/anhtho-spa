@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getSession, homeFor, loadSession, login, logout, setSession } from './session'
+import { avatarInitial, getSession, homeFor, loadSession, login, logout, setSession } from './session'
 import { jsonResponse, u } from './test/fixtures'
 
 const fetchMock = vi.fn<typeof fetch>()
@@ -16,6 +16,11 @@ afterEach(() => {
 })
 
 describe('session', () => {
+  it('avatarInitial lấy chữ đầu của tên (chữ cuối)', () => {
+    expect(avatarInitial('Nguyễn Thị Lan')).toBe('L')
+    expect(avatarInitial('  trần   ánh  ')).toBe('Á')
+    expect(avatarInitial('')).toBe('?')
+  })
   it('homeFor', () => {
     expect(homeFor(u('admin'))).toBe('/admin')
     expect(homeFor(u('staff'))).toBe('/staff')

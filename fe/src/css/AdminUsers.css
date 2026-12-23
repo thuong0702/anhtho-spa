@@ -440,4 +440,51 @@
       align-self: flex-end;
     }
   }
+  span.admin-user-status {
+    cursor: default;
+  }
+  .admin-user-notice.error {
+    border-color: light-dark(#f2c7cc,#614550);
+    color: light-dark(#b44053,#efacb6);
+    background: light-dark(#fff4f2,#372630);
+  }
+  .admin-user-notice.error button {
+    font-size: 12px;
+    text-decoration: underline;
+  }
+  .admin-user-tier {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap;
+  }
+  .admin-user-tier i {
+    @apply inline-block rounded-full;
+    width: 9px;
+    height: 9px;
+  }
+  .admin-user-actions button:disabled {
+    @apply cursor-not-allowed;
+    opacity: .4;
+    color: light-dark(#c75b79,#efacb6);
+    background: light-dark(#fff7f7,#2e2029);
+  }
+  .admin-user-form>label.admin-user-check {
+    @apply flex items-center gap-2 cursor-pointer;
+  }
+  .admin-user-form>label.admin-user-check input {
+    width: 16px;
+    height: 16px;
+    accent-color: #bd797c;
+  }
+  .admin-user-form>p.admin-user-form-error {
+    color: light-dark(#b44053,#efacb6);
+    background: light-dark(#fff4f2,#372630);
+  }
+  .admin-temp-password {
+    @apply block rounded-lg select-all;
+    padding: 12px;
+    border: 1px dashed #bd797c;
+    color: light-dark(#453630,#fff2eb);
+    background: light-dark(#fffdfa,#2e2029);
+    font: 600 18px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;
+    letter-spacing: 1px;
+  }
 }
