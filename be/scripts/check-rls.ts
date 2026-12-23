@@ -2,20 +2,41 @@ import { config } from 'dotenv';
 import type { PrismaClient } from '../src/generated/prisma/client';
 import { createPrismaClient, dbSchema } from '../src/prisma/prisma.service';
 
-/** Các bảng trong `schema` chưa bật Row Level Security, xếp theo tên. */
-export async function tablesWithoutRls(
+/**
+ * Kiểm tra schema đúng như thiết kế: có bảng, mọi bảng bật Row Level Security, và không có policy nào
+ * (một policy sẽ mở bảng đó cho anon key của Supabase). Trả danh sách lỗi; rỗng là ổn.
+ */
+export async function checkRls(
   prisma: PrismaClient,
   schema: string,
 ): Promise<string[]> {
-  const rows = await prisma.$queryRaw<{ relname: string }[]>`
-    SELECT c.relname
+  const tables = await prisma.$queryRaw<
+    { relname: string; relrowsecurity: boolean }[]
+  >`
+    SELECT c.relname, c.relrowsecurity
     FROM pg_class c
     JOIN pg_namespace n ON n.oid = c.relnamespace
-    WHERE n.nspname = ${schema}
-      AND c.relkind IN ('r', 'p')
-      AND NOT c.relrowsecurity
+    WHERE n.nspname = ${schema} AND c.relkind IN ('r', 'p')
     ORDER BY c.relname`;
-  return rows.map((r) => r.relname);
+  if (tables.length === 0) {
+    return [
+      `Không thấy bảng nào trong schema "${schema}". Hãy chạy npm run db:migrate hoặc kiểm tra DATABASE_SCHEMA.`,
+    ];
+  }
+  const policies = await prisma.$queryRaw<
+    { tablename: string; policyname: string }[]
+  >`
+    SELECT tablename, policyname FROM pg_policies
+    WHERE schemaname = ${schema}
+    ORDER BY tablename, policyname`;
+  return [
+    ...tables
+      .filter((t) => !t.relrowsecurity)
+      .map((t) => `Bảng chưa bật RLS: ${t.relname}`),
+    ...policies.map(
+      (p) => `Bảng có policy (không được có): ${p.tablename}.${p.policyname}`,
+    ),
+  ];
 }
 
 async function main() {
@@ -23,14 +44,14 @@ async function main() {
   const schema = dbSchema();
   const prisma = createPrismaClient();
   try {
-    const missing = await tablesWithoutRls(prisma, schema);
-    if (missing.length) {
-      console.error(
-        `Các bảng chưa bật RLS trong schema "${schema}": ${missing.join(', ')}`,
-      );
+    const problems = await checkRls(prisma, schema);
+    if (problems.length) {
+      problems.forEach((problem) => console.error(problem));
       process.exit(1);
     }
-    console.log(`Mọi bảng trong schema "${schema}" đã bật RLS.`);
+    console.log(
+      `Schema "${schema}": mọi bảng đã bật RLS và không có policy nào.`,
+    );
   } finally {
     await prisma.$disconnect();
   }

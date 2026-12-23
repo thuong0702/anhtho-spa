@@ -181,6 +181,26 @@ describe('Đăng nhập, phiên và guard', () => {
     );
   });
 
+  it('đoán song song cũng chỉ được 5 lần trước khi khóa', async () => {
+    const u = await createUser(prisma, {
+      role: 'customer',
+      email: 'lan@gmail.com',
+    });
+    const results = await Promise.all(
+      Array.from({ length: 12 }, (_, i) =>
+        login({ identity: 'lan@gmail.com', password: `sai-${i}-abc` }),
+      ),
+    );
+    const statuses = results.map((r) => r.status);
+    expect(statuses.filter((s) => s === 401)).toHaveLength(4);
+    expect(statuses.filter((s) => s === 403)).toHaveLength(8);
+    await login({ identity: 'lan@gmail.com', password: 'matkhau123' }).expect(
+      403,
+    );
+    const after = await prisma.user.findUniqueOrThrow({ where: { id: u.id } });
+    expect(after.lockedUntil! > new Date()).toBe(true);
+  });
+
   it('tài khoản bị khóa không đăng nhập được', async () => {
     await createUser(prisma, {
       role: 'staff',

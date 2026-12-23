@@ -63,7 +63,7 @@ Yêu cầu Node.js 22 và npm.
 
 Không gửi chuỗi kết nối hay khóa qua chat hoặc email. Chỉ điền vào `be/.env`; file này không được commit.
 
-**Bảo mật dữ liệu:** mọi bảng đều bật Row Level Security và không có policy nào. Vì vậy Data API của Supabase (dùng `anon key`) không đọc hay ghi được gì; chỉ backend, kết nối thẳng vào Postgres, mới dùng được dữ liệu. `npm run db:check` báo lỗi nếu có bảng nào chưa bật RLS.
+**Bảo mật dữ liệu:** mọi bảng đều bật Row Level Security và không có policy nào. Vì vậy Data API của Supabase (dùng `anon key`) không đọc hay ghi được gì; chỉ backend, kết nối thẳng vào Postgres, mới dùng được dữ liệu. `npm run db:check` báo lỗi nếu không thấy bảng nào, có bảng chưa bật RLS, hoặc có policy.
 
 ## Biến môi trường (`be/.env`)
 
@@ -104,7 +104,7 @@ Trong `be/`:
 | `npm run db:migrate` | Tạo hoặc cập nhật bảng theo `prisma/migrations`. |
 | `npm run db:seed` | Thêm dữ liệu ban đầu: cài đặt, hạng thành viên, danh mục, sản phẩm, dịch vụ, kỹ thuật viên, admin. |
 | `npm run db:seed:samples` | Như trên, thêm khách hàng mẫu (chỉ nên dùng trên máy). |
-| `npm run db:check` | Kiểm tra mọi bảng đã bật RLS. |
+| `npm run db:check` | Kiểm tra mọi bảng đã bật RLS và không có policy nào. |
 | `npm run start:dev` | Chạy backend, tự tải lại khi sửa code. |
 | `npm test` | Unit test. |
 | `npm run test:e2e` | Test API với database thật. Cần `npm run db:local`; dùng schema `test` riêng. |

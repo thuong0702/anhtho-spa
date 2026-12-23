@@ -14,11 +14,14 @@ describe('normalizePhone', () => {
     ['+84 987 654 321', '0987654321'],
     ['84987654321', '0987654321'],
     ['+1 415 555 0100', '+14155550100'],
+    ['+84 (0) 987 654 321', '0987654321'],
+    ['+84 0987 654 321', '0987654321'],
+    ['+840987654321', '0987654321'],
   ])('normalizePhone(%s) = %s', (input, expected) => {
     expect(normalizePhone(input)).toBe(expected);
   });
 
-  it.each(['12345', 'abc', '', null, undefined, 987654321])(
+  it.each(['12345', 'abc', '', null, undefined, 987654321, '00987654321'])(
     'normalizePhone(%s) = null',
     (input) => {
       expect(normalizePhone(input)).toBeNull();

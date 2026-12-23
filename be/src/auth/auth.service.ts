@@ -6,7 +6,7 @@ import {
   Logger,
   UnauthorizedException,
 } from '@nestjs/common';
-import { isUniqueViolation } from '../common/prisma-errors';
+import { isRecordNotFound, isUniqueViolation } from '../common/prisma-errors';
 import { parseIdentity } from '../common/validate';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -98,27 +98,31 @@ export class AuthService {
     const user = where
       ? await this.prisma.user.findUnique({ where, include: { tier: true } })
       : null;
-    const passwordOk = await verifyPassword(
-      password,
-      user?.passwordHash ?? (await getDummyHash()),
-    );
-
-    if (!user) throw new UnauthorizedException(INVALID_LOGIN);
-    if (user.lockedUntil && user.lockedUntil > new Date())
-      throw new ForbiddenException(TEMP_LOCKED);
-    if (!passwordOk) {
-      const nowLocked = await this.recordFailure(user.id);
-      if (nowLocked) throw new ForbiddenException(TEMP_LOCKED);
+    if (!user) {
+      // Vẫn chạy scrypt để thời gian trả lời không lộ tài khoản nào tồn tại.
+      await verifyPassword(password, await getDummyHash());
       throw new UnauthorizedException(INVALID_LOGIN);
     }
-    if (user.status === 'locked') throw new ForbiddenException(ACCOUNT_LOCKED);
 
-    if (user.failedLogins > 0 || user.lockedUntil) {
-      await this.prisma.user.update({
-        where: { id: user.id },
-        data: { failedLogins: 0, lockedUntil: null },
-      });
+    // Giữ chỗ lần thử trước khi kiểm tra mật khẩu, nên request song song không vượt quá giới hạn.
+    const attempt = await this.reserveAttempt(user.id);
+    if (attempt === null) throw new ForbiddenException(TEMP_LOCKED);
+    if (attempt > MAX_FAILED_LOGINS) {
+      await this.lockTemporarily(user.id);
+      throw new ForbiddenException(TEMP_LOCKED);
     }
+    if (!(await verifyPassword(password, user.passwordHash))) {
+      if (attempt < MAX_FAILED_LOGINS)
+        throw new UnauthorizedException(INVALID_LOGIN);
+      await this.lockTemporarily(user.id);
+      throw new ForbiddenException(TEMP_LOCKED);
+    }
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { failedLogins: 0, lockedUntil: null },
+    });
+    if (user.status === 'locked') throw new ForbiddenException(ACCOUNT_LOCKED);
     const session = await this.sessions.issue(user.id, remember);
     return { user: toSessionUser(user), session };
   }
@@ -253,18 +257,31 @@ export class AuthService {
     }
   }
 
-  /** Tăng bộ đếm bằng một câu UPDATE (an toàn khi nhiều request sai cùng lúc). Trả `true` nếu lần này khóa tài khoản. */
-  private async recordFailure(userId: number): Promise<boolean> {
-    const { failedLogins } = await this.prisma.user.update({
-      where: { id: userId },
-      data: { failedLogins: { increment: 1 } },
-      select: { failedLogins: true },
-    });
-    if (failedLogins < MAX_FAILED_LOGINS) return false;
+  /**
+   * Tăng bộ đếm trong một câu UPDATE có điều kiện "chưa bị khóa tạm" và trả số thứ tự của lần thử này;
+   * `null` nếu tài khoản đang bị khóa tạm. Postgres khóa dòng khi UPDATE, nên mỗi request nhận một số riêng.
+   */
+  private async reserveAttempt(userId: number): Promise<number | null> {
+    try {
+      const { failedLogins } = await this.prisma.user.update({
+        where: {
+          id: userId,
+          OR: [{ lockedUntil: null }, { lockedUntil: { lte: new Date() } }],
+        },
+        data: { failedLogins: { increment: 1 } },
+        select: { failedLogins: true },
+      });
+      return failedLogins;
+    } catch (error) {
+      if (isRecordNotFound(error)) return null;
+      throw error;
+    }
+  }
+
+  private async lockTemporarily(userId: number): Promise<void> {
     await this.prisma.user.update({
       where: { id: userId },
       data: { failedLogins: 0, lockedUntil: new Date(Date.now() + LOCK_MS) },
     });
-    return true;
   }
 }

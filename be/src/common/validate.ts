@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const VN_PHONE_RE = /^0\d{9,10}$/;
+const VN_PHONE_RE = /^0[1-9]\d{8,9}$/;
 const INTL_PHONE_RE = /^\+\d{8,15}$/;
 
 export function normalizeEmail(raw: unknown): string | null {
@@ -14,7 +14,8 @@ export function normalizeEmail(raw: unknown): string | null {
 export function normalizePhone(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   let phone = raw.replace(/[\s.\-()]/g, '');
-  if (phone.startsWith('+84')) phone = `0${phone.slice(3)}`;
+  // "+84 (0) 987…" và "+84 0987…": bỏ số 0 thừa sau mã nước.
+  if (phone.startsWith('+84')) phone = `0${phone.slice(3).replace(/^0/, '')}`;
   else if (/^84\d{9}$/.test(phone)) phone = `0${phone.slice(2)}`;
   return VN_PHONE_RE.test(phone) || INTL_PHONE_RE.test(phone) ? phone : null;
 }

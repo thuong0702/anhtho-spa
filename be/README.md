@@ -9,7 +9,7 @@ NestJS 11 và Prisma 7, dữ liệu nằm trong Postgres (Supabase). Cách cài 
 | `prisma/schema.prisma` | Toàn bộ bảng của dự án. |
 | `prisma/migrations/` | Migration SQL, áp bằng `npm run db:migrate`. |
 | `prisma/seed.ts`, `prisma/seed-data.ts` | Dữ liệu ban đầu lấy từ frontend. |
-| `scripts/check-rls.ts` | `npm run db:check`: báo các bảng chưa bật RLS. |
+| `scripts/check-rls.ts` | `npm run db:check`: báo khi không thấy bảng, có bảng chưa bật RLS hoặc có policy. |
 | `src/auth/` | Đăng ký, đăng nhập, phiên (cookie `anhtho_session`), đổi và đặt lại mật khẩu, guard phân quyền. |
 | `src/users/` | Trang "Tài khoản & phân quyền" (chỉ admin). |
 | `src/mail/` | Gửi email qua Gmail. |

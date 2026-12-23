@@ -5,10 +5,21 @@ export type Access = { kind: 'allow' } | { kind: 'redirect'; to: string }
 const allow: Access = { kind: 'allow' }
 const redirect = (to: string): Access => ({ kind: 'redirect', to })
 
-/** Chỉ nhận đường dẫn nội bộ: chặn `//evil.com`, `/\evil.com`, `https://evil.com`. */
+/**
+ * Chỉ nhận đường dẫn nội bộ: chặn `//evil.com`, `/\evil.com`, `https://evil.com`.
+ * Trình duyệt bỏ tab/xuống dòng và coi `\` như `/` trước khi đọc URL (`/\t/evil.com` → `//evil.com`),
+ * nên từ chối mọi ký tự điều khiển, khoảng trắng và `\`, rồi kiểm tra lại bằng chính bộ đọc URL.
+ */
 export function safeNext(next: string | null | undefined): string | null {
   if (typeof next !== 'string') return null
-  if (!next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\') || next.includes('://')) return null
+  // eslint-disable-next-line no-control-regex
+  if (!next.startsWith('/') || /[\x00-\x20\x7f\\]/.test(next) || next.startsWith('//') || next.includes('://')) return null
+  const base = 'https://anhtho.invalid'
+  try {
+    if (new URL(next, base).origin !== base) return null
+  } catch {
+    return null
+  }
   return next
 }
 

@@ -48,4 +48,10 @@ describe('safeNext', () => {
     (n) => expect(safeNext(n)).toBeNull(),
   )
   it('giữ đường dẫn nội bộ', () => expect(safeNext('/admin/users?x=1')).toBe('/admin/users?x=1'))
+  it.each(['/\t/evil.com', '/\n/evil.com', '/\r\\evil.com', '/\t\\evil.com', '/admin\\..\\/evil.com', ' //evil.com'])(
+    'trình duyệt bỏ tab/xuống dòng rồi mới đọc URL: safeNext(%j) = null',
+    (n) => expect(safeNext(n)).toBeNull(),
+  )
+  it('next có tab bị bỏ qua ở /admin/login', () =>
+    expect(accessFor('/admin/login', '?next=%2F%09%2Fevil.com', u('admin'))).toEqual({ kind: 'redirect', to: '/admin' }))
 })
