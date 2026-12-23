@@ -22,7 +22,8 @@
     "db:local": "prisma dev -n anhtho-spa --detach --db-port 51214 --shadow-db-port 51215",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
-    "db:seed:samples": "prisma db seed -- --samples"
+    "db:seed:samples": "prisma db seed -- --samples",
+    "db:check": "tsx scripts/check-rls.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

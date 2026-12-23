@@ -51,7 +51,7 @@ const copy = {
     continueShopping: 'Tiếp tục chọn dịch vụ',
     searchEmpty: 'Không tìm thấy dịch vụ phù hợp. Hãy thử từ khóa khác.',
     allServices: 'Tất cả dịch vụ',
-    bookingError: 'Chưa gửi được yêu cầu. Hãy kiểm tra kết nối backend và MySQL rồi thử lại.',
+    bookingError: 'Chưa gửi được yêu cầu. Vui lòng thử lại sau hoặc gọi 08686868686.',
     reviewQuotes: [
       'Dịch vụ tốt, nhân viên nhiệt tình, tôi sẽ quay lại.',
       'Không gian thư giãn, chăm sóc rất nhẹ nhàng và chu đáo.',
@@ -93,7 +93,7 @@ const copy = {
     continueShopping: 'Explore treatments',
     searchEmpty: 'No matching treatments. Try another search term.',
     allServices: 'All treatments',
-    bookingError: 'Your request could not be sent. Check the backend and MySQL connection, then try again.',
+    bookingError: 'Your request could not be sent. Please try again later or call 08686868686.',
     reviewQuotes: [
       'Lovely service and such a caring team. I will be back.',
       'A calm space and a very relaxing, attentive treatment.',

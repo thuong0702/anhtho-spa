@@ -14,8 +14,8 @@ permissions:
   contents: read
 
 jobs:
-  build-frontend:
-    name: Build frontend
+  frontend:
+    name: Frontend tests and build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -31,11 +31,13 @@ jobs:
           cache-dependency-path: fe/package-lock.json
       - name: Install dependencies
         run: npm ci
+      - name: Test frontend
+        run: npm test
       - name: Build frontend
         run: npm run build
 
-  build-backend:
-    name: Build backend
+  backend:
+    name: Backend build and tests
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -53,3 +55,6 @@ jobs:
         run: npm ci
       - name: Build backend
         run: npm run build
+      # Unit tests only; e2e needs a Postgres database (npm run db:local).
+      - name: Test backend
+        run: npm test
