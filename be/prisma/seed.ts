@@ -5,31 +5,59 @@ import { generateTempPassword, hashPassword } from '../src/auth/password';
 import { normalizeEmail, normalizePhone } from '../src/common/validate';
 import * as data from './seed-data';
 
-export type SeedOptions = { samples: boolean; adminEmail: string; adminPassword: string };
+export type SeedOptions = {
+  samples: boolean;
+  adminEmail: string;
+  adminPassword: string;
+};
 
 /**
  * Tạo dữ liệu ban đầu. Chạy lại bao nhiêu lần cũng được: mỗi dòng chỉ được tạo khi chưa có
  * (theo slug, email, tên hạng, id 1 của settings), và không bao giờ ghi đè dữ liệu admin đã sửa,
  * kể cả mật khẩu admin.
  */
-export async function runSeed(prisma: PrismaClient, opts: SeedOptions): Promise<void> {
+export async function runSeed(
+  prisma: PrismaClient,
+  opts: SeedOptions,
+): Promise<void> {
   const adminEmail = normalizeEmail(opts.adminEmail);
   if (!adminEmail) throw new Error('SEED_ADMIN_EMAIL không phải email hợp lệ.');
-  if (opts.adminPassword.length < 8) throw new Error('SEED_ADMIN_PASSWORD phải có ít nhất 8 ký tự.');
+  if (opts.adminPassword.length < 8)
+    throw new Error('SEED_ADMIN_PASSWORD phải có ít nhất 8 ký tự.');
 
-  await prisma.settings.upsert({ where: { id: 1 }, create: { id: 1, ...data.settings }, update: {} });
+  await prisma.settings.upsert({
+    where: { id: 1 },
+    create: { id: 1, ...data.settings },
+    update: {},
+  });
 
   for (const tier of data.tiers) {
-    await prisma.memberTier.upsert({ where: { name: tier.name }, create: tier, update: {} });
+    await prisma.memberTier.upsert({
+      where: { name: tier.name },
+      create: tier,
+      update: {},
+    });
   }
   for (const category of data.categories) {
-    await prisma.category.upsert({ where: { id: category.id }, create: category, update: {} });
+    await prisma.category.upsert({
+      where: { id: category.id },
+      create: category,
+      update: {},
+    });
   }
   for (const product of data.products) {
-    await prisma.product.upsert({ where: { id: product.id }, create: product, update: {} });
+    await prisma.product.upsert({
+      where: { id: product.id },
+      create: product,
+      update: {},
+    });
   }
   for (const service of data.services) {
-    await prisma.service.upsert({ where: { id: service.id }, create: service, update: {} });
+    await prisma.service.upsert({
+      where: { id: service.id },
+      create: service,
+      update: {},
+    });
   }
 
   await prisma.user.upsert({
@@ -67,14 +95,25 @@ export async function runSeed(prisma: PrismaClient, opts: SeedOptions): Promise<
   const locked = data.sampleLockedStaff;
   await upsertStaff(
     prisma,
-    { ...locked, phone: normalizePhone(locked.phone) ?? locked.phone, specialtyVi: '', specialtyEn: null },
+    {
+      ...locked,
+      phone: normalizePhone(locked.phone) ?? locked.phone,
+      specialtyVi: '',
+      specialtyEn: null,
+    },
     { bookable: false, status: 'locked' },
   );
 }
 
 async function upsertStaff(
   prisma: PrismaClient,
-  member: { fullName: string; email: string; phone: string; specialtyVi: string; specialtyEn: string | null },
+  member: {
+    fullName: string;
+    email: string;
+    phone: string;
+    specialtyVi: string;
+    specialtyEn: string | null;
+  },
   opts: { bookable: boolean; status: 'active' | 'locked' },
 ) {
   // Mật khẩu ngẫu nhiên, không in ra: admin cấp lại mật khẩu tạm ở trang Tài khoản & phân quyền.
@@ -109,12 +148,18 @@ async function main() {
   const adminEmail = process.env.SEED_ADMIN_EMAIL;
   const adminPassword = process.env.SEED_ADMIN_PASSWORD;
   if (!adminEmail || !adminPassword) {
-    console.error('Thiếu SEED_ADMIN_EMAIL hoặc SEED_ADMIN_PASSWORD trong be/.env.');
+    console.error(
+      'Thiếu SEED_ADMIN_EMAIL hoặc SEED_ADMIN_PASSWORD trong be/.env.',
+    );
     process.exit(1);
   }
   const prisma = createPrismaClient();
   try {
-    await runSeed(prisma, { samples: process.argv.includes('--samples'), adminEmail, adminPassword });
+    await runSeed(prisma, {
+      samples: process.argv.includes('--samples'),
+      adminEmail,
+      adminPassword,
+    });
     console.log('Seed xong');
   } finally {
     await prisma.$disconnect();

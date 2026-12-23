@@ -4,7 +4,11 @@ describe('session cookie', () => {
   it('is Secure only in production', () => {
     const expires = new Date();
     expect(sessionCookieOptions(expires, 'production')).toEqual({
-      httpOnly: true, sameSite: 'lax', secure: true, path: '/', expires,
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: true,
+      path: '/',
+      expires,
     });
     expect(sessionCookieOptions(expires, 'development').secure).toBe(false);
   });

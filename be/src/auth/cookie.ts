@@ -7,7 +7,10 @@ export const SESSION_TTL_MS = {
   normal: 12 * 36e5,
 } as const;
 
-export function sessionCookieOptions(expiresAt: Date, nodeEnv = process.env.NODE_ENV): CookieOptions {
+export function sessionCookieOptions(
+  expiresAt: Date,
+  nodeEnv = process.env.NODE_ENV,
+): CookieOptions {
   return {
     httpOnly: true,
     sameSite: 'lax',

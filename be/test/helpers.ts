@@ -1,5 +1,8 @@
 import { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { hashPassword } from '../src/auth/password';
+import type { AccountStatus, Role, User } from '../src/generated/prisma/client';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -16,14 +19,62 @@ export async function createTestApp(opts: { controllers?: Type[] } = {}) {
   return { app, prisma: app.get(PrismaService) };
 }
 
+const hashCache = new Map<string, Promise<string>>();
+
+export async function createUser(
+  prisma: PrismaService,
+  p: {
+    role: Role;
+    email?: string;
+    phone?: string;
+    password?: string;
+    status?: AccountStatus;
+    mustChangePassword?: boolean;
+    fullName?: string;
+  },
+): Promise<User> {
+  const password = p.password ?? 'matkhau123';
+  if (!hashCache.has(password)) hashCache.set(password, hashPassword(password));
+  return prisma.user.create({
+    data: {
+      fullName: p.fullName ?? 'Người dùng test',
+      email: p.email ?? null,
+      phone: p.phone ?? null,
+      passwordHash: await hashCache.get(password)!,
+      role: p.role,
+      status: p.status ?? 'active',
+      mustChangePassword: p.mustChangePassword ?? false,
+    },
+  });
+}
+
+/** Đăng nhập qua route thật, trả về giá trị cho header `Cookie`. */
+export async function loginCookie(
+  app: INestApplication,
+  identity: string,
+  password = 'matkhau123',
+): Promise<string> {
+  const res = await request(app.getHttpServer())
+    .post('/api/auth/login')
+    .send({ identity, password })
+    .expect(200);
+  const setCookie = res.headers['set-cookie'] as unknown as string[];
+  return setCookie[0].split(';')[0];
+}
+
 export async function resetData(prisma: PrismaService) {
   assertLocalTestDatabase();
-  const [{ schema }] = await prisma.$queryRaw<{ schema: string }[]>`SELECT current_schema() AS schema`;
-  if (schema !== 'test') throw new Error('resetData chỉ chạy trên schema test.');
+  const [{ schema }] = await prisma.$queryRaw<
+    { schema: string }[]
+  >`SELECT current_schema() AS schema`;
+  if (schema !== 'test')
+    throw new Error('resetData chỉ chạy trên schema test.');
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables
     WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations'`;
   if (!tables.length) return;
   const list = tables.map((t) => `"${t.tablename}"`).join(', ');
-  await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
+  await prisma.$executeRawUnsafe(
+    `TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`,
+  );
 }

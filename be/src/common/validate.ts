@@ -19,7 +19,9 @@ export function normalizePhone(raw: unknown): string | null {
   return VN_PHONE_RE.test(phone) || INTL_PHONE_RE.test(phone) ? phone : null;
 }
 
-export function parseIdentity(raw: unknown): { email: string } | { phone: string } | null {
+export function parseIdentity(
+  raw: unknown,
+): { email: string } | { phone: string } | null {
   if (typeof raw !== 'string') return null;
   if (raw.includes('@')) {
     const email = normalizeEmail(raw);
@@ -29,8 +31,14 @@ export function parseIdentity(raw: unknown): { email: string } | { phone: string
   return phone ? { phone } : null;
 }
 
-export function requiredText(raw: unknown, message: string, min: number, max: number): string {
+export function requiredText(
+  raw: unknown,
+  message: string,
+  min: number,
+  max: number,
+): string {
   const text = typeof raw === 'string' ? raw.trim() : '';
-  if (text.length < min || text.length > max) throw new BadRequestException(message);
+  if (text.length < min || text.length > max)
+    throw new BadRequestException(message);
   return text;
 }

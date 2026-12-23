@@ -13,14 +13,20 @@ describe('Health và RLS', () => {
   afterAll(() => app.close());
 
   it('GET /api/health/db trả ok', async () => {
-    await request(app.getHttpServer()).get('/api/health/db').expect(200, { status: 'ok' });
+    await request(app.getHttpServer())
+      .get('/api/health/db')
+      .expect(200, { status: 'ok' });
   });
 
   it('mọi bảng trong schema đều bật RLS', async () => {
-    const rows = await prisma.$queryRaw<{ relname: string; relrowsecurity: boolean }[]>`
+    const rows = await prisma.$queryRaw<
+      { relname: string; relrowsecurity: boolean }[]
+    >`
       SELECT c.relname, c.relrowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
       WHERE n.nspname = current_schema() AND c.relkind = 'r'`;
     expect(rows.length).toBeGreaterThanOrEqual(23);
-    expect(rows.filter((r) => !r.relrowsecurity).map((r) => r.relname)).toEqual([]);
+    expect(rows.filter((r) => !r.relrowsecurity).map((r) => r.relname)).toEqual(
+      [],
+    );
   });
 });

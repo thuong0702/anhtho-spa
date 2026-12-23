@@ -1,5 +1,10 @@
 import { BadRequestException } from '@nestjs/common';
-import { normalizeEmail, normalizePhone, parseIdentity, requiredText } from './validate';
+import {
+  normalizeEmail,
+  normalizePhone,
+  parseIdentity,
+  requiredText,
+} from './validate';
 
 describe('normalizePhone', () => {
   it.each([
@@ -13,9 +18,12 @@ describe('normalizePhone', () => {
     expect(normalizePhone(input)).toBe(expected);
   });
 
-  it.each(['12345', 'abc', '', null, undefined, 987654321])('normalizePhone(%s) = null', (input) => {
-    expect(normalizePhone(input)).toBeNull();
-  });
+  it.each(['12345', 'abc', '', null, undefined, 987654321])(
+    'normalizePhone(%s) = null',
+    (input) => {
+      expect(normalizePhone(input)).toBeNull();
+    },
+  );
 });
 
 describe('normalizeEmail', () => {
@@ -44,7 +52,14 @@ describe('requiredText', () => {
   it('trims valid text', () => {
     expect(requiredText('  Lan  ', 'Sai', 2, 10)).toBe('Lan');
   });
-  it.each([[' a ', 2, 10], ['x'.repeat(11), 2, 10], [42, 1, 10], [null, 1, 10]])('throws for %s', (input, min, max) => {
-    expect(() => requiredText(input, 'Sai tên', min as number, max as number)).toThrow(new BadRequestException('Sai tên'));
+  it.each<[unknown, number, number]>([
+    [' a ', 2, 10],
+    ['x'.repeat(11), 2, 10],
+    [42, 1, 10],
+    [null, 1, 10],
+  ])('throws for %s', (input, min, max) => {
+    expect(() => requiredText(input, 'Sai tên', min, max)).toThrow(
+      new BadRequestException('Sai tên'),
+    );
   });
 });
