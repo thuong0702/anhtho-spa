@@ -98,7 +98,7 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
 # API nghiệp vụ hiện có
 
-BE dùng database `anhtho_spa` trong MySQL. Cấu hình trong `.env` dựa theo `.env.example`; schema được quản lý bằng `database/schema.sql`, TypeORM không tự sửa schema khi khởi động.
+BE dùng Postgres (Supabase) qua Prisma. Cấu hình trong `.env` dựa theo `.env.example`; schema nằm ở `prisma/schema.prisma`, bảng được tạo bằng `npm run db:migrate`.
 
 Các endpoint hiện có:
 

@@ -1,12 +1,12 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
-import { DataSource } from 'typeorm';
 import { AppService } from './app.service';
+import { PrismaService } from './prisma/prisma.service';
 
 @Controller()
 export class AppController {
   constructor(
     private readonly appService: AppService,
-    private readonly dataSource: DataSource,
+    private readonly prisma: PrismaService,
   ) {}
 
   @Get()
@@ -17,10 +17,12 @@ export class AppController {
   @Get('health/db')
   async checkDatabase() {
     try {
-      const rows = await this.dataSource.query('SELECT DATABASE() AS name');
-      return { status: 'ok', database: rows[0]?.name ?? null };
+      await this.prisma.$queryRaw`SELECT 1`;
+      return { status: 'ok' };
     } catch {
-      throw new ServiceUnavailableException('Không kết nối được MySQL. Kiểm tra cấu hình be/.env và trạng thái MySQL.');
+      throw new ServiceUnavailableException(
+        'Không kết nối được database. Kiểm tra DATABASE_URL trong be/.env.',
+      );
     }
   }
 }
