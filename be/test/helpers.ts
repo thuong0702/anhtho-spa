@@ -6,17 +6,31 @@ import type { AccountStatus, Role, User } from '../src/generated/prisma/client';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { MailMessage, MailService } from '../src/mail/mail.service';
 import { assertLocalTestDatabase } from './global-setup';
 
+/** Thay MailService trong test: giữ lại email thay vì gửi. */
+export class FakeMail {
+  sent: MailMessage[] = [];
+  send(m: MailMessage): Promise<void> {
+    this.sent.push(m);
+    return Promise.resolve();
+  }
+}
+
 export async function createTestApp(opts: { controllers?: Type[] } = {}) {
+  const mail = new FakeMail();
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule],
     controllers: opts.controllers ?? [],
-  }).compile();
+  })
+    .overrideProvider(MailService)
+    .useValue(mail)
+    .compile();
   const app: INestApplication = moduleRef.createNestApplication();
   configureApp(app);
   await app.init();
-  return { app, prisma: app.get(PrismaService) };
+  return { app, prisma: app.get(PrismaService), mail };
 }
 
 const hashCache = new Map<string, Promise<string>>();

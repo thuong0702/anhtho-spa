@@ -56,6 +56,24 @@ export class AuthController {
   }
 
   @Public()
+  @Post('forgot')
+  forgot(@Body() body: unknown) {
+    return this.auth.forgotPassword(body);
+  }
+
+  @Public()
+  @Post('reset')
+  reset(@Body() body: unknown) {
+    return this.auth.resetPassword(body);
+  }
+
+  @AllowPasswordChange()
+  @Post('change-password')
+  changePassword(@CurrentUser() user: AuthUser, @Body() body: unknown) {
+    return this.auth.changePassword(user, body);
+  }
+
+  @Public()
   @AllowPasswordChange()
   @Get('me')
   async me(@CurrentUser() user: AuthUser | undefined) {

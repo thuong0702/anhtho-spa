@@ -86,3 +86,33 @@ export function parseLogin(body: unknown): LoginInput {
     remember: b.remember === true,
   };
 }
+
+function asRecord(body: unknown): Record<string, unknown> {
+  return body && typeof body === 'object'
+    ? (body as Record<string, unknown>)
+    : {};
+}
+
+function asString(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
+export function parseForgot(body: unknown): { email: string | null } {
+  return { email: normalizeEmail(asRecord(body).email) };
+}
+
+export function parseReset(body: unknown): { token: string; password: string } {
+  const b = asRecord(body);
+  return { token: asString(b.token), password: asString(b.password) };
+}
+
+export function parseChangePassword(body: unknown): {
+  currentPassword: string;
+  newPassword: string;
+} {
+  const b = asRecord(body);
+  return {
+    currentPassword: asString(b.currentPassword),
+    newPassword: asString(b.newPassword),
+  };
+}
