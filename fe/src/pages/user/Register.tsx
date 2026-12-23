@@ -5,6 +5,8 @@ import { useState, type FormEvent } from 'react'
 import { Footer } from '../../components/Footer'
 import { Icon } from '../../components/Icon'
 import { Navbar, type SiteLanguage } from '../../components/Navbar'
+import { api, ApiError } from '../../api'
+import { setSession, type SessionUser } from '../../session'
 import '../../css/Login.css'
 
 export default function Register() {
@@ -13,6 +15,7 @@ export default function Register() {
   const [showPasswords, setShowPasswords] = useState(false)
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState(false)
   const en = language === 'en'
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -24,29 +27,25 @@ export default function Register() {
       return
     }
     setNotice('')
-    const api = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/$/, '')
+    setBusy(true)
     try {
-      const response = await fetch(`${api}/auth/register`, {
+      const { user } = await api<{ message: string; user: SessionUser }>('/auth/register', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        body: {
           name: formData.get('name'),
           phone: formData.get('phone'),
           email: formData.get('email'),
           password: formData.get('password'),
-        }),
+        },
       })
-      const result = await response.json().catch(() => ({})) as { message?: string | string[] }
-      if (!response.ok) {
-        const message = Array.isArray(result.message) ? result.message[0] : result.message
-        setNotice(message || (en ? 'Could not create the account.' : 'Chưa thể tạo tài khoản. Vui lòng thử lại.'))
-        return
-      }
+      setSession(user)
       setNotice(en ? 'Account created successfully.' : 'Tạo tài khoản thành công.')
       form.reset()
       setAcceptedTerms(false)
-    } catch {
-      setNotice(en ? 'Cannot reach the server. Please try again.' : 'Không kết nối được máy chủ. Vui lòng thử lại.')
+      setTimeout(() => location.assign('/'), 1200)
+    } catch (caught) {
+      setNotice(caught instanceof ApiError ? caught.message : (en ? 'Could not create the account.' : 'Chưa thể tạo tài khoản. Vui lòng thử lại.'))
+      setBusy(false)
     }
   }
 
@@ -101,7 +100,7 @@ export default function Register() {
             </label>
 
             {notice && <p className="login-notice" role="status">{notice}</p>}
-            <button className="login-submit" type="submit">{en ? 'Create account' : 'Đăng ký'} <span aria-hidden="true">→</span></button>
+            <button className="login-submit" type="submit" disabled={busy}>{en ? 'Create account' : 'Đăng ký'} <span aria-hidden="true">→</span></button>
           </form>
 
           <div className="login-divider"><span />{en ? 'Or sign up with' : 'Hoặc đăng ký với'}<span /></div>

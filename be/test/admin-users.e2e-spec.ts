@@ -422,6 +422,24 @@ describe('API Tài khoản & phân quyền', () => {
     await users.setStatus(999999, self.id, { status: 'locked' });
   });
 
+  it('kiểm tra admin cuối không phụ thuộc search_path của kết nối', async () => {
+    const users = app.get(UsersService);
+    const self = await me();
+    await prisma.user.updateMany({
+      where: { email: 'admin@test.local' },
+      data: { status: 'locked' },
+    });
+    // prisma dev dùng chung một phiên: đổi search_path ở đây ảnh hưởng mọi kết nối.
+    await prisma.$executeRawUnsafe('SET search_path TO public');
+    try {
+      await expect(
+        users.setStatus(999999, self.id, { status: 'locked' }),
+      ).rejects.toThrow('Phải còn ít nhất một quản trị viên đang hoạt động.');
+    } finally {
+      await prisma.$executeRawUnsafe('SET search_path TO test');
+    }
+  });
+
   it('tổng chi tiêu chỉ tính đơn đã giao và hóa đơn hoàn thành', async () => {
     const c = await createUser(prisma, { role: 'customer', email: 'c@x.vn' });
     const self = await me();

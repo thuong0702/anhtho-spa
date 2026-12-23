@@ -19,6 +19,8 @@ const routes: Record<string, [ComponentType, string, string?]> = {
   '/register': [lazy(() => import('./pages/user/Register')), 'Đăng ký'],
   '/checkout': [Checkout, 'Thanh toán'],
   '/dathang': [Checkout, 'Thanh toán'],
+  '/reset-password': [lazy(() => import('./pages/user/ResetPassword')), 'Đặt lại mật khẩu'],
+  '/admin/login': [lazy(() => import('./pages/admin/AdminLogin')), 'Đăng nhập quản trị'],
   '/admin': [lazy(() => import('./pages/admin/AdminDashboard')), 'Tổng quan'],
   '/admin/users': [lazy(() => import('./pages/admin/AdminUsers')), 'Người dùng'],
   '/admin/products': [lazy(() => import('./pages/admin/AdminProducts')), 'Sản phẩm'],

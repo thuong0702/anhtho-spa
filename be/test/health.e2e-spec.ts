@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { PrismaService } from '../src/prisma/prisma.service';
+import { dbSchema, PrismaService } from '../src/prisma/prisma.service';
 import { createTestApp } from './helpers';
 
 describe('Health và RLS', () => {
@@ -23,7 +23,7 @@ describe('Health và RLS', () => {
       { relname: string; relrowsecurity: boolean }[]
     >`
       SELECT c.relname, c.relrowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-      WHERE n.nspname = current_schema() AND c.relkind = 'r'`;
+      WHERE n.nspname = ${dbSchema()} AND c.relkind = 'r'`;
     expect(rows.length).toBeGreaterThanOrEqual(23);
     expect(rows.filter((r) => !r.relrowsecurity).map((r) => r.relname)).toEqual(
       [],

@@ -8,7 +8,7 @@ import { generateTempPassword, hashPassword } from '../auth/password';
 import { SessionService } from '../auth/session.service';
 import { isUniqueViolation } from '../common/prisma-errors';
 import type { Prisma, Role } from '../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService, sqlTable } from '../prisma/prisma.service';
 import {
   AdminUserRow,
   MSG,
@@ -238,7 +238,8 @@ export class UsersService {
     removing: number[],
   ): Promise<void> {
     const active = await tx.$queryRaw<{ id: number }[]>`
-      SELECT id FROM users WHERE role = 'admin' AND status = 'active' FOR UPDATE`;
+      SELECT id FROM ${sqlTable('users')}
+      WHERE role = 'admin' AND status = 'active' FOR UPDATE`;
     if (!active.some((row) => !removing.includes(row.id))) {
       throw new BadRequestException(MSG.lastAdmin);
     }

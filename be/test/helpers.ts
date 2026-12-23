@@ -5,7 +5,7 @@ import { hashPassword } from '../src/auth/password';
 import type { AccountStatus, Role, User } from '../src/generated/prisma/client';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
-import { PrismaService } from '../src/prisma/prisma.service';
+import { dbSchema, PrismaService } from '../src/prisma/prisma.service';
 import { MailMessage, MailService } from '../src/mail/mail.service';
 import { assertLocalTestDatabase } from './global-setup';
 
@@ -76,18 +76,17 @@ export async function loginCookie(
   return setCookie[0].split(';')[0];
 }
 
+/** Xóa sạch dữ liệu trong schema `test` (chỉ trên Postgres local). Ghi rõ schema, không dựa vào search_path. */
 export async function resetData(prisma: PrismaService) {
   assertLocalTestDatabase();
-  const [{ schema }] = await prisma.$queryRaw<
-    { schema: string }[]
-  >`SELECT current_schema() AS schema`;
+  const schema = dbSchema();
   if (schema !== 'test')
     throw new Error('resetData chỉ chạy trên schema test.');
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables
-    WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations'`;
+    WHERE schemaname = ${schema} AND tablename <> '_prisma_migrations'`;
   if (!tables.length) return;
-  const list = tables.map((t) => `"${t.tablename}"`).join(', ');
+  const list = tables.map((t) => `"${schema}"."${t.tablename}"`).join(', ');
   await prisma.$executeRawUnsafe(
     `TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`,
   );
