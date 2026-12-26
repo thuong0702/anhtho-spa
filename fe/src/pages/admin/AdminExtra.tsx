@@ -1,13 +1,14 @@
+import { Clock } from '../../components/Clock'
+import { remember } from '../../preferences'
+import { promotions, eligible, type Promotion } from '../../commerce'
+import { BulkActions } from '../../components/BulkActions'
+import { useEffect } from 'react'
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Modal } from '../../components/Modal'
-import '../../css/AdminDashboard.css'
+import { AdminShell } from '../../components/AdminShell'
 import '../../css/AdminExtra.css'
 
 type ExtraKind = 'promotions' | 'inventory' | 'reviews' | 'settings' | 'categories'
-type NavRow = [string, string, string]
-const navigation: NavRow[] = [
-  ['⌂', 'Tổng quan', '/admin'], ['♙', 'Quản lý người dùng', '/admin/users'], ['▧', 'Quản lý sản phẩm', '/admin/products'], ['❋', 'Quản lý dịch vụ', '/admin/services'], ['▦', 'Quản lý danh mục', '/admin/categories'], ['🛒', 'Quản lý đơn hàng', '/admin/orders'], ['▦', 'Quản lý đặt lịch', '/admin/bookings'], ['◇', 'Quản lý khuyến mãi', '/admin/promotions'], ['▤', 'Quản lý kho', '/admin/inventory'], ['☆', 'Quản lý đánh giá', '/admin/reviews'], ['▣', 'Giao dịch tại cửa hàng', '/admin/transactions'],
-]
 const configs: Record<ExtraKind, { title: string; subtitle: string; active: string }> = {
   promotions: { title: 'Quản lý khuyến mãi', subtitle: 'Tạo chương trình ưu đãi và theo dõi thời gian áp dụng.', active: 'Quản lý khuyến mãi' },
   inventory: { title: 'Quản lý kho', subtitle: 'Theo dõi tồn kho sản phẩm và cập nhật số lượng nhập xuất.', active: 'Quản lý kho' },
@@ -17,7 +18,6 @@ const configs: Record<ExtraKind, { title: string; subtitle: string; active: stri
 }
 type PromotionTarget = 'Voucher' | 'Sản phẩm' | 'Dịch vụ'
 type DiscountMode = 'percent' | 'amount'
-type Promotion = { code: string; name: string; targetType: PromotionTarget; targetName: string; discountMode: DiscountMode; discountValue: number; period: string; uses: number; active: boolean }
 type StockItem = { sku: string; name: string; category: string; stock: number; minimum: number; price: number }
 type Review = { name: string; service: string; date: string; stars: number; text: string; replied: boolean }
 type CategoryType = 'Sản phẩm' | 'Dịch vụ'
@@ -58,15 +58,9 @@ const initialCategories: CategoryItem[] = [
 const money = (amount: number) => `${new Intl.NumberFormat('vi-VN').format(amount)}đ`
 
 function AdminExtraShell({ kind, children }: { kind: ExtraKind; children: ReactNode }) {
-  const [profileOpen, setProfileOpen] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
-  return <div className="admin-page admin-extra-page">
-    <aside className={`admin-sidebar${menuOpen ? ' admin-sidebar--open' : ''}`}><a className="admin-brand" href="/admin" aria-label="Anh Thơ Admin"><span className="admin-brand-mark"><b>ANH THƠ</b><small>BEAUTY &amp; SPA</small></span></a><nav className="admin-nav" aria-label="Điều hướng quản trị">{navigation.map(([icon, label, href]) => <a key={label} className={configs[kind].active === label ? 'active' : ''} href={href}><span aria-hidden="true">{icon}</span>{label}</a>)}</nav><div className="admin-sidebar-bottom"><a className={kind === 'settings' ? 'active' : ''} href="/admin/settings"><span>⚙</span>Cài đặt</a><a href="/login"><span>⇥</span>Đăng xuất <b>→</b></a></div></aside>
-    <div className="admin-workspace"><header className="admin-topbar"><button className="admin-menu-toggle" type="button" onClick={() => setMenuOpen((value) => !value)} aria-label="Mở menu">☰</button><label className="admin-search"><span>⌕</span><input placeholder={`Tìm kiếm ${configs[kind].title.toLocaleLowerCase('vi')}...`} /></label><div className="admin-topbar-actions"><button className="admin-notification" type="button" aria-label="Thông báo">♧<i>3</i></button><div className="admin-popover-wrap"><button className="admin-profile" type="button" onClick={() => setProfileOpen((value) => !value)}><span className="admin-avatar">A</span><span><b>admin</b><small>Quản trị viên</small></span><i>⌄</i></button>{profileOpen && <div className="admin-popover admin-profile-popover"><b>Quản trị viên</b><a href="/admin/settings">Cài đặt tài khoản</a><a className="admin-profile-site-link" href="/">Về website người dùng <span>↗</span></a><a href="/login">Đăng xuất</a></div>}</div></div></header>
-      <main className="admin-extra-main"><header className="admin-extra-heading"><div><h1>{configs[kind].title}</h1><p>{configs[kind].subtitle}</p></div><time>{new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</time></header>{children}</main>
-      <footer className="admin-footer"><a className="admin-footer-brand" href="/admin"><span>❋</span><b>ANH THƠ</b><small>BEAUTY &amp; SPA</small></a><span>♧ Số 8386 - Nam Đàn, Nghệ An</span><a href="tel:08686868686">☎ 08686868686</a><div className="admin-social"><a href="https://www.tiktok.com" aria-label="TikTok">♪</a><a href="https://www.instagram.com" aria-label="Instagram">◎</a><a href="https://www.facebook.com" aria-label="Facebook">f</a><a href="mailto:hello@anhthobeauty.vn" aria-label="Email">✉</a></div><small>© {new Date().getFullYear()} Anh Thơ Beauty &amp; Spa. All rights reserved.</small></footer>
-    </div>
-  </div>
+  return <AdminShell page="admin-extra-page" >
+      <main className="admin-extra-main"><header className="admin-extra-heading"><div><h1>{configs[kind].title}</h1><p>{configs[kind].subtitle}</p></div><Clock /></header>{children}</main>
+  </AdminShell>
 }
 
 function StatCards({ values }: { values: [string, string | number, string][] }) {
@@ -74,7 +68,8 @@ function StatCards({ values }: { values: [string, string | number, string][] }) 
 }
 
 export function AdminPromotions() {
-  const [items, setItems] = useState(initialPromotions)
+  const [items, setItems] = useState(() => promotions(initialPromotions))
+  useEffect(() => remember('promotions', JSON.stringify(items)), [items])
   const [query, setQuery] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [notice, setNotice] = useState('')
@@ -120,11 +115,13 @@ export function AdminPromotions() {
   const productServicePromotions = items.filter((item) => item.targetType !== 'Voucher').length
 
   return <AdminExtraShell kind="promotions">
-    <StatCards values={[["Chương trình", items.length, 'Tổng số ưu đãi'], ['Đang áp dụng', items.filter((item) => item.active).length, 'Có thể sử dụng'], ['Ưu đãi mặt hàng', productServicePromotions, 'Sản phẩm hoặc dịch vụ'], ['Lượt sử dụng', items.reduce((sum, item) => sum + item.uses, 0), 'Tổng lượt ghi nhận']]} />
+    <StatCards values={[["Chương trình", items.length, 'Tổng số ưu đãi'], ['Đang áp dụng', items.filter(eligible).length, 'Có thể sử dụng'], ['Ưu đãi mặt hàng', productServicePromotions, 'Sản phẩm hoặc dịch vụ'], ['Lượt sử dụng', items.reduce((sum, item) => sum + item.uses, 0), 'Tổng lượt ghi nhận']]} />
     <section className="admin-panel admin-extra-panel">
       <div className="admin-extra-toolbar"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm mã, tên chương trình hoặc mặt hàng..." /><button className="admin-extra-primary" type="button" onClick={() => { setShowForm((value) => !value); setNotice('') }}>{showForm ? 'Đóng biểu mẫu' : '+ Tạo khuyến mãi'}</button></div>
       {notice && <p className="admin-extra-notice" role="status">{notice}<button onClick={() => setNotice('')} type="button" aria-label="Đóng">×</button></p>}
-      {showForm && <form className="admin-promo-form" onSubmit={addPromotion}>
+      {showForm && <Modal title="Tạo khuyến mãi" onClose={() => setShowForm(false)}>
+        {notice && <p role="alert">{notice}</p>}
+        <form className="admin-promo-form" onSubmit={addPromotion}>
         <label>Loại ưu đãi<select value={targetType} onChange={(event) => setTargetType(event.target.value as PromotionTarget)}><option value="Voucher">Voucher toàn đơn hàng</option><option value="Sản phẩm">Giảm giá sản phẩm</option><option value="Dịch vụ">Giảm giá dịch vụ</option></select></label>
         {targetType !== 'Voucher' && <label key={targetType}>{targetType} áp dụng<select key={targetType} name="targetId" required defaultValue="">{targetType === 'Sản phẩm' ? <><option value="" disabled>Chọn sản phẩm</option>{promotionProducts.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}</> : <><option value="" disabled>Chọn dịch vụ</option>{serviceOptions.map((service) => <option key={service} value={service}>{service}</option>)}</>}</select></label>}
         <label>Mã ưu đãi<input name="code" required placeholder="VD: SPA20" /></label>
@@ -133,19 +130,43 @@ export function AdminPromotions() {
         <label>Mức giảm<span className="admin-promo-value"><input name="discountValue" type="number" min="1" max={discountMode === 'percent' ? 100 : undefined} step={discountMode === 'percent' ? 1 : 1000} required placeholder={discountMode === 'percent' ? 'Ví dụ: 15' : 'Ví dụ: 50000'} /><b>{discountMode === 'percent' ? '%' : 'đ'}</b></span></label>
         <label>Bắt đầu<input name="start" type="date" required /></label><label>Kết thúc<input name="end" type="date" required /></label>
         <button className="admin-extra-primary" type="submit">Lưu chương trình</button>
-      </form>}
-      <div className="admin-extra-table-wrap"><table className="admin-extra-table admin-promo-table"><thead><tr><th>Mã</th><th>Chương trình</th><th>Loại</th><th>Áp dụng cho</th><th>Mức giảm</th><th>Thời gian</th><th>Lượt dùng</th><th>Trạng thái</th></tr></thead><tbody>{filtered.map((item) => <tr key={item.code}><td><b>{item.code}</b></td><td>{item.name}</td><td>{item.targetType}</td><td>{item.targetName}</td><td><strong className="admin-promo-discount">{formatDiscount(item)}</strong></td><td>{item.period}</td><td>{item.uses}</td><td><button className={`admin-extra-pill ${item.active ? 'is-active' : 'is-off'}`} type="button" onClick={() => setItems((current) => current.map((row) => row.code === item.code ? { ...row, active: !row.active } : row))}>{item.active ? 'Đang áp dụng' : 'Đã kết thúc'}</button></td></tr>)}</tbody></table>{filtered.length === 0 && <p className="admin-no-results">Không tìm thấy chương trình phù hợp.</p>}</div>
+      </form></Modal>}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {filtered.map(item => <article key={item.code} className="overflow-hidden rounded-2xl border border-rim bg-cream">
+          <div className="flex items-center justify-between gap-3 bg-[#63283f] p-5 text-[#fff0de]">
+            <strong className="break-all tracking-wider">{item.code}</strong>
+            <span className="font-display text-3xl font-semibold">{formatDiscount(item)}</span>
+          </div>
+          <div className="space-y-3 p-5 text-sm">
+            <h2 className="text-lg font-semibold">{item.name}</h2>
+            <p>{item.targetType} · {item.targetName}</p>
+            <p className="text-muted">{item.period}</p>
+            <p>{item.uses} lượt dùng · {eligible(item) ? 'Đang áp dụng' : item.active ? 'Ngoài thời hạn' : 'Đã tắt'}</p>
+            <div className="border-t border-dashed border-rim pt-3">
+              <button className="spa-button spa-outline" type="button" onClick={() => setItems(current => current.map(row => row.code === item.code ? {...row, active: !row.active} : row))}>
+                {item.active ? 'Tắt ưu đãi' : 'Bật ưu đãi'}
+              </button>
+            </div>
+          </div>
+        </article>)}
+      </div>
+      {!filtered.length && <p className="admin-no-results">Không tìm thấy chương trình phù hợp.</p>}
     </section>
   </AdminExtraShell>
 }
 
 export function AdminInventory() {
+  const [checked, setChecked] = useState<string[]>([])
   const [items, setItems] = useState(initialStock)
   const [query, setQuery] = useState('')
   const filtered = items.filter((item) => `${item.sku} ${item.name} ${item.category}`.toLocaleLowerCase('vi').includes(query.toLocaleLowerCase('vi')))
   const lowStock = items.filter((item) => item.stock <= item.minimum).length
   function adjust(sku: string, amount: number) { setItems((current) => current.map((item) => item.sku === sku ? { ...item, stock: Math.max(0, item.stock + amount) } : item)) }
-  return <AdminExtraShell kind="inventory"><StatCards values={[["Sản phẩm trong kho", items.length, 'Mặt hàng đang quản lý'], ['Tổng tồn kho', items.reduce((sum, item) => sum + item.stock, 0), 'Đơn vị sản phẩm'], ['Sắp hết hàng', lowStock, 'Cần kiểm tra nhập hàng'], ['Hết hàng', items.filter((item) => item.stock === 0).length, 'Tạm không còn tồn']]} /><section className="admin-panel admin-extra-panel"><div className="admin-extra-toolbar"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm mã hàng, tên sản phẩm, danh mục..." /><span className="admin-stock-hint">Điều chỉnh tồn kho trực tiếp trong danh sách</span></div><div className="admin-extra-table-wrap"><table className="admin-extra-table"><thead><tr><th>Mã hàng</th><th>Sản phẩm</th><th>Danh mục</th><th>Đơn giá</th><th>Tồn kho</th><th>Mức tối thiểu</th><th>Điều chỉnh</th><th>Trạng thái</th></tr></thead><tbody>{filtered.map((item) => <tr key={item.sku}><td><b>{item.sku}</b></td><td>{item.name}</td><td>{item.category}</td><td>{money(item.price)}</td><td><b>{item.stock}</b></td><td>{item.minimum}</td><td><span className="admin-stock-adjust"><button type="button" onClick={() => adjust(item.sku, -1)} aria-label={`Giảm tồn ${item.name}`}>−</button>{item.stock}<button type="button" onClick={() => adjust(item.sku, 1)} aria-label={`Tăng tồn ${item.name}`}>+</button></span></td><td><span className={`admin-extra-pill ${item.stock === 0 ? 'is-off' : item.stock <= item.minimum ? 'is-low' : 'is-active'}`}>{item.stock === 0 ? 'Hết hàng' : item.stock <= item.minimum ? 'Sắp hết' : 'Còn hàng'}</span></td></tr>)}</tbody></table></div></section></AdminExtraShell>
+  return <AdminExtraShell kind="inventory"><StatCards values={[["Sản phẩm trong kho", items.length, 'Mặt hàng đang quản lý'], ['Tổng tồn kho', items.reduce((sum, item) => sum + item.stock, 0), 'Đơn vị sản phẩm'], ['Sắp hết hàng', lowStock, 'Cần kiểm tra nhập hàng'], ['Hết hàng', items.filter((item) => item.stock === 0).length, 'Tạm không còn tồn']]} /><section className="admin-panel admin-extra-panel"><div className="admin-extra-toolbar"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm mã hàng, tên sản phẩm, danh mục..." /><span className="admin-stock-hint">Điều chỉnh tồn kho trực tiếp trong danh sách</span></div><BulkActions count={checked.length} options={['Nhập 1', 'Xuất 1'] as const} apply={action => {
+        setItems(current => current.map(row => checked.includes(row.sku) ? {...row,stock: Math.max(0,row.stock + (action==='Nhập 1'?1:-1))} : row))
+        setChecked([])
+      }}/>
+      <div className="admin-extra-table-wrap"><table className="admin-extra-table manageable"><thead><tr><th><input type="checkbox" aria-label="Chọn tất cả" checked={!!filtered.length && filtered.every(row=>checked.includes(row.sku))} onChange={e=>setChecked(e.target.checked ? filtered.map(row=>row.sku) : [])}/></th><th>Mã hàng</th><th>Sản phẩm</th><th>Danh mục</th><th>Đơn giá</th><th>Tồn kho</th><th>Mức tối thiểu</th><th>Trạng thái</th><th>Điều chỉnh</th></tr></thead><tbody>{filtered.map((item) => <tr key={item.sku}><td><input type="checkbox" aria-label={'Chọn '+item.name} checked={checked.includes(item.sku)} onChange={e=>setChecked(e.target.checked ? [...checked,item.sku] : checked.filter(id=>id!==item.sku))}/></td><td><b>{item.sku}</b></td><td>{item.name}</td><td>{item.category}</td><td>{money(item.price)}</td><td><b>{item.stock}</b></td><td>{item.minimum}</td><td><span className={`admin-extra-pill ${item.stock === 0 ? 'is-off' : item.stock <= item.minimum ? 'is-low' : 'is-active'}`}>{item.stock === 0 ? 'Hết hàng' : item.stock <= item.minimum ? 'Sắp hết' : 'Còn hàng'}</span></td><td><span className="admin-stock-adjust"><button type="button" onClick={() => adjust(item.sku, -1)} aria-label={`Giảm tồn ${item.name}`}>−</button>{item.stock}<button type="button" onClick={() => adjust(item.sku, 1)} aria-label={`Tăng tồn ${item.name}`}>+</button></span></td></tr>)}</tbody></table></div></section></AdminExtraShell>
 }
 
 export function AdminReviews() {
@@ -178,6 +199,7 @@ export function AdminSettings() {
 }
 
 export function AdminCategories() {
+  const [checked, setChecked] = useState<string[]>([])
   const [categories, setCategories] = useState(initialCategories)
   const [selectedType, setSelectedType] = useState<CategoryType>('Sản phẩm')
   const [query, setQuery] = useState('')
@@ -230,11 +252,15 @@ export function AdminCategories() {
     <StatCards values={[["Tổng danh mục", categories.length, 'Cả sản phẩm và dịch vụ'], ['Danh mục sản phẩm', productCount, 'Nhóm hàng trong cửa hàng'], ['Danh mục dịch vụ', serviceCount, 'Nhóm liệu trình tại spa'], ['Đang hoạt động', categories.filter((category) => category.active).length, 'Đang hiển thị trong danh sách']]} />
     <section className="admin-panel admin-extra-panel admin-categories-panel">
       <div className="admin-category-switch" role="tablist" aria-label="Chọn loại danh mục">
-        {(['Sản phẩm', 'Dịch vụ'] as CategoryType[]).map((type) => <button key={type} type="button" role="tab" aria-selected={selectedType === type} className={selectedType === type ? 'active' : ''} onClick={() => { setSelectedType(type); setQuery('') }}><span>{type === 'Sản phẩm' ? '▧' : '❋'}</span>Danh mục {type}<b>{type === 'Sản phẩm' ? productCount : serviceCount}</b></button>)}
+        {(['Sản phẩm', 'Dịch vụ'] as CategoryType[]).map((type) => <button key={type} type="button" role="tab" aria-selected={selectedType === type} className={selectedType === type ? 'active' : ''} onClick={() => { setSelectedType(type); setChecked([]); setQuery('') }}><span>{type === 'Sản phẩm' ? '▧' : '❋'}</span>Danh mục {type}<b>{type === 'Sản phẩm' ? productCount : serviceCount}</b></button>)}
       </div>
       <div className="admin-extra-toolbar"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Tìm danh mục ${selectedType.toLocaleLowerCase('vi')}...`} /><button className="admin-extra-primary" type="button" onClick={openCreate}>+ Thêm danh mục</button></div>
       {notice && <p className="admin-extra-notice" role="status">{notice}<button onClick={() => setNotice('')} type="button" aria-label="Đóng">×</button></p>}
-      <div className="admin-extra-table-wrap"><table className="admin-extra-table admin-categories-table"><thead><tr><th>Tên danh mục</th><th>Loại</th><th>Mô tả</th><th>Số mục liên kết</th><th>Ngày tạo</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>{visible.map((category) => <tr key={category.id}><td><b>{category.name}</b></td><td>{category.type}</td><td className="admin-category-description">{category.description || '—'}</td><td>{category.linkedCount}</td><td>{category.createdAt}</td><td><button type="button" className={`admin-extra-pill ${category.active ? 'is-active' : 'is-off'}`} onClick={() => setCategories((current) => current.map((item) => item.id === category.id ? { ...item, active: !item.active } : item))}>{category.active ? 'Đang hoạt động' : 'Đang ẩn'}</button></td><td><div className="admin-category-actions"><button type="button" onClick={() => openEdit(category)}>Sửa</button><button type="button" onClick={() => deleteCategory(category)}>Xóa</button></div></td></tr>)}</tbody></table>{visible.length === 0 && <p className="admin-no-results">Chưa có danh mục {selectedType.toLocaleLowerCase('vi')} phù hợp.</p>}</div>
+      <BulkActions count={checked.length} options={['Hiển thị', 'Ẩn'] as const} apply={action => {
+        setCategories(current => current.map(row => checked.includes(row.id) ? {...row,active:action==='Hiển thị'} : row))
+        setChecked([])
+      }}/>
+      <div className="admin-extra-table-wrap"><table className="admin-extra-table admin-categories-table manageable"><thead><tr><th><input type="checkbox" aria-label="Chọn tất cả" checked={!!visible.length && visible.every(row=>checked.includes(row.id))} onChange={e=>setChecked(e.target.checked ? visible.map(row=>row.id) : [])}/></th><th>Tên danh mục</th><th>Loại</th><th>Mô tả</th><th>Số mục liên kết</th><th>Ngày tạo</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>{visible.map((category) => <tr key={category.id}><td><input type="checkbox" aria-label={'Chọn '+category.name} checked={checked.includes(category.id)} onChange={e=>setChecked(e.target.checked ? [...checked,category.id] : checked.filter(id=>id!==category.id))}/></td><td><b>{category.name}</b></td><td>{category.type}</td><td className="admin-category-description">{category.description || '—'}</td><td>{category.linkedCount}</td><td>{category.createdAt}</td><td><button type="button" className={`admin-extra-pill ${category.active ? 'is-active' : 'is-off'}`} onClick={() => setCategories((current) => current.map((item) => item.id === category.id ? { ...item, active: !item.active } : item))}>{category.active ? 'Đang hoạt động' : 'Đang ẩn'}</button></td><td><div className="admin-category-actions"><button type="button" onClick={() => openEdit(category)}>Sửa</button><button type="button" onClick={() => deleteCategory(category)}>Xóa</button></div></td></tr>)}</tbody></table>{visible.length === 0 && <p className="admin-no-results">Chưa có danh mục {selectedType.toLocaleLowerCase('vi')} phù hợp.</p>}</div>
     </section>
     {modalOpen && <Modal title={editingId ? 'Chỉnh sửa danh mục' : 'Thêm danh mục mới'} onClose={() => setModalOpen(false)}><form className="admin-category-form" onSubmit={saveCategory}><label>Loại danh mục<select value={form.type} onChange={(event) => setForm((current) => ({ ...current, type: event.target.value as CategoryType }))}><option value="Sản phẩm">Danh mục sản phẩm</option><option value="Dịch vụ">Danh mục dịch vụ</option></select></label><label>Tên danh mục<input autoFocus required maxLength={60} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder="Nhập tên danh mục" /></label><label>Mô tả<textarea rows={3} maxLength={180} value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} placeholder="Mô tả ngắn cho danh mục (không bắt buộc)" /></label><div className="admin-category-form-actions"><button className="admin-extra-secondary" type="button" onClick={() => setModalOpen(false)}>Hủy</button><button className="admin-extra-primary" type="submit">{editingId ? 'Lưu thay đổi' : 'Tạo danh mục'}</button></div></form></Modal>}
   </AdminExtraShell>

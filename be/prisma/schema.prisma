@@ -1,0 +1,595 @@
+// Anh Thơ Beauty & Spa — data model for every phase.
+// Every new migration must end with the RLS block from 20261223000100_enable_rls.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  customer
+  staff
+  admin
+}
+
+enum AccountStatus {
+  active
+  locked
+}
+
+enum CategoryType {
+  product
+  service
+}
+
+enum ProductBadge {
+  new
+  best
+  sale
+}
+
+enum ProductStatus {
+  active
+  discontinued
+}
+
+enum ServiceStatus {
+  active
+  paused
+}
+
+enum BookingStatus {
+  pending
+  confirmed
+  arrived
+  cancelled
+}
+
+enum OrderStatus {
+  pending
+  shipping
+  delivered
+  cancelled
+}
+
+enum OrderPayment {
+  cod
+  bank
+  VietQR
+  MoMo
+  ZaloPay
+  VNPay
+}
+
+enum DiscountSource {
+  none
+  vip
+  coupon
+  manual
+}
+
+enum StorePayment {
+  cash
+  transfer
+  card
+  ewallet
+}
+
+enum StoreStatus {
+  completed
+  awaiting_payment
+  cancelled
+}
+
+enum PromotionTarget {
+  order
+  product
+  service
+}
+
+enum DiscountMode {
+  percent
+  amount
+}
+
+enum GiftKind {
+  product
+  service
+  other
+}
+
+enum GiftGrantStatus {
+  available
+  used
+}
+
+enum ReviewStatus {
+  published
+  hidden
+}
+
+enum MovementType {
+  stock_in
+  stock_out
+  adjust
+  sale
+  restock
+}
+
+enum LeaveStatus {
+  pending
+  approved
+  rejected
+  cancelled
+}
+
+enum HalfDay {
+  morning
+  afternoon
+}
+
+enum PayslipStatus {
+  draft
+  finalized
+}
+
+enum AdjustmentType {
+  bonus
+  penalty
+}
+
+model User {
+  id                 Int                @id @default(autoincrement())
+  fullName           String             @map("full_name")
+  email              String?            @unique
+  phone              String?            @unique
+  passwordHash       String             @map("password_hash")
+  role               Role               @default(customer)
+  status             AccountStatus      @default(active)
+  tierId             Int?               @map("tier_id")
+  tier               MemberTier?        @relation(fields: [tierId], references: [id], onDelete: SetNull)
+  mustChangePassword Boolean            @default(false) @map("must_change_password")
+  failedLogins       Int                @default(0) @map("failed_logins")
+  lockedUntil        DateTime?          @map("locked_until")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+  staffProfile       StaffProfile?
+  sessions           Session[]
+  passwordResets     PasswordReset[]
+  bookings           Booking[]          @relation("BookingCustomer")
+  assignedBookings   Booking[]          @relation("BookingStaff")
+  orders             Order[]
+  storePurchases     StoreTransaction[] @relation("StoreCustomer")
+  storeSales         StoreTransaction[] @relation("StoreStaff")
+  giftGrants         GiftGrant[]
+  reviews            Review[]
+  leaveRequests      LeaveRequest[]
+  payslips           Payslip[]
+  payAdjustments     PayAdjustment[]
+  notifications      Notification[]
+
+  @@map("users")
+}
+
+model StaffProfile {
+  userId      Int     @id @map("user_id")
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialtyVi String  @default("") @map("specialty_vi")
+  specialtyEn String? @map("specialty_en")
+  bookable    Boolean @default(false)
+  baseSalary  Int     @default(0) @map("base_salary")
+
+  @@map("staff_profiles")
+}
+
+model Session {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model PasswordReset {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("password_resets")
+}
+
+model MemberTier {
+  id                     Int     @id @default(autoincrement())
+  name                   String  @unique
+  color                  String
+  serviceDiscountPercent Int     @map("service_discount_percent")
+  productDiscountPercent Int     @map("product_discount_percent")
+  sortOrder              Int     @default(0) @map("sort_order")
+  active                 Boolean @default(true)
+  users                  User[]
+
+  @@map("member_tiers")
+}
+
+model Category {
+  id          String       @id
+  type        CategoryType
+  nameVi      String       @map("name_vi")
+  nameEn      String?      @map("name_en")
+  description String?
+  active      Boolean      @default(true)
+  createdAt   DateTime     @default(now()) @map("created_at")
+  products    Product[]
+  services    Service[]
+
+  @@map("categories")
+}
+
+model Product {
+  id                String                 @id
+  categoryId        String                 @map("category_id")
+  category          Category               @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  sku               String?                @unique
+  nameVi            String                 @map("name_vi")
+  nameEn            String?                @map("name_en")
+  descriptionVi     String                 @default("") @map("description_vi")
+  descriptionEn     String?                @map("description_en")
+  price             Int
+  oldPrice          Int?                   @map("old_price")
+  image             String
+  badge             ProductBadge?
+  stock             Int                    @default(0)
+  lowStockThreshold Int                    @default(5) @map("low_stock_threshold")
+  status            ProductStatus          @default(active)
+  sortOrder         Int                    @default(0) @map("sort_order")
+  deletedAt         DateTime?              @map("deleted_at")
+  createdAt         DateTime               @default(now()) @map("created_at")
+  orderItems        OrderItem[]
+  storeItems        StoreTransactionItem[]
+  promotions        Promotion[]
+  gifts             Gift[]
+  reviews           Review[]
+  movements         InventoryMovement[]
+
+  @@map("products")
+}
+
+model Service {
+  id              String                 @id
+  categoryId      String                 @map("category_id")
+  category        Category               @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  nameVi          String                 @map("name_vi")
+  nameEn          String?                @map("name_en")
+  shortVi         String                 @default("") @map("short_vi")
+  shortEn         String?                @map("short_en")
+  subtitleVi      String                 @default("") @map("subtitle_vi")
+  subtitleEn      String?                @map("subtitle_en")
+  descriptionVi   String                 @default("") @map("description_vi")
+  descriptionEn   String?                @map("description_en")
+  price           Int
+  durationMinutes Int                    @map("duration_minutes")
+  image           String
+  gallery         String[]               @default([])
+  keywords        String                 @default("")
+  featured        Boolean                @default(false)
+  status          ServiceStatus          @default(active)
+  sortOrder       Int                    @default(0) @map("sort_order")
+  deletedAt       DateTime?              @map("deleted_at")
+  createdAt       DateTime               @default(now()) @map("created_at")
+  bookings        Booking[]
+  storeItems      StoreTransactionItem[]
+  promotions      Promotion[]
+  gifts           Gift[]
+  reviews         Review[]
+
+  @@map("services")
+}
+
+model Booking {
+  id            Int           @id @default(autoincrement())
+  customerId    Int?          @map("customer_id")
+  customer      User?         @relation("BookingCustomer", fields: [customerId], references: [id], onDelete: SetNull)
+  name          String
+  phone         String
+  serviceId     String        @map("service_id")
+  service       Service       @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  serviceName   String        @map("service_name")
+  staffId       Int?          @map("staff_id")
+  staff         User?         @relation("BookingStaff", fields: [staffId], references: [id], onDelete: SetNull)
+  appointmentAt DateTime      @map("appointment_at")
+  quotedPrice   Int           @map("quoted_price")
+  couponCode    String?       @map("coupon_code")
+  status        BookingStatus @default(pending)
+  note          String?
+  createdAt     DateTime      @default(now()) @map("created_at")
+  reviews       Review[]
+
+  @@index([appointmentAt])
+  @@index([staffId, appointmentAt])
+  @@map("bookings")
+}
+
+model Order {
+  id             Int            @id @default(autoincrement())
+  customerId     Int?           @map("customer_id")
+  customer       User?          @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerName   String         @map("customer_name")
+  phone          String
+  address        String
+  note           String?
+  giftWrap       Boolean        @default(false) @map("gift_wrap")
+  paymentMethod  OrderPayment   @map("payment_method")
+  couponCode     String?        @map("coupon_code")
+  subtotal       Int
+  discount       Int            @default(0)
+  discountSource DiscountSource @default(none) @map("discount_source")
+  shippingFee    Int            @default(0) @map("shipping_fee")
+  total          Int
+  status         OrderStatus    @default(pending)
+  createdAt      DateTime       @default(now()) @map("created_at")
+  items          OrderItem[]
+  giftGrants     GiftGrant[]
+  reviews        Review[]
+
+  @@index([createdAt])
+  @@index([customerId])
+  @@map("orders")
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int     @map("order_id")
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String  @map("product_id")
+  product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  name      String
+  unitPrice Int     @map("unit_price")
+  quantity  Int
+  isGift    Boolean @default(false) @map("is_gift")
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model StoreTransaction {
+  id             Int                    @id @default(autoincrement())
+  customerId     Int?                   @map("customer_id")
+  customer       User?                  @relation("StoreCustomer", fields: [customerId], references: [id], onDelete: SetNull)
+  customerLabel  String                 @map("customer_label")
+  staffId        Int?                   @map("staff_id")
+  staff          User?                  @relation("StoreStaff", fields: [staffId], references: [id], onDelete: SetNull)
+  createdById    Int                    @map("created_by_id")
+  date           DateTime               @db.Date
+  subtotal       Int
+  discount       Int                    @default(0)
+  discountSource DiscountSource         @default(none) @map("discount_source")
+  couponCode     String?                @map("coupon_code")
+  total          Int
+  payment        StorePayment
+  status         StoreStatus
+  note           String?
+  createdAt      DateTime               @default(now()) @map("created_at")
+  items          StoreTransactionItem[]
+  giftGrants     GiftGrant[]
+
+  @@index([customerId])
+  @@index([date])
+  @@map("store_transactions")
+}
+
+model StoreTransactionItem {
+  id            Int              @id @default(autoincrement())
+  transactionId Int              @map("transaction_id")
+  transaction   StoreTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  productId     String?          @map("product_id")
+  product       Product?         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  serviceId     String?          @map("service_id")
+  service       Service?         @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  name          String
+  unitPrice     Int              @map("unit_price")
+  quantity      Int
+
+  @@index([transactionId])
+  @@map("store_transaction_items")
+}
+
+model Promotion {
+  id            Int             @id @default(autoincrement())
+  code          String          @unique
+  name          String
+  targetType    PromotionTarget @map("target_type")
+  productId     String?         @map("product_id")
+  product       Product?        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  serviceId     String?         @map("service_id")
+  service       Service?        @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  discountMode  DiscountMode    @map("discount_mode")
+  discountValue Int             @map("discount_value")
+  startsOn      DateTime        @map("starts_on") @db.Date
+  endsOn        DateTime        @map("ends_on") @db.Date
+  vipOnly       Boolean         @default(false) @map("vip_only")
+  active        Boolean         @default(true)
+  uses          Int             @default(0)
+  createdAt     DateTime        @default(now()) @map("created_at")
+
+  @@map("promotions")
+}
+
+model Gift {
+  id          Int         @id @default(autoincrement())
+  name        String
+  description String?
+  kind        GiftKind
+  productId   String?     @map("product_id")
+  product     Product?    @relation(fields: [productId], references: [id], onDelete: Restrict)
+  serviceId   String?     @map("service_id")
+  service     Service?    @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  expiresOn   DateTime    @map("expires_on") @db.Date
+  createdById Int         @map("created_by_id")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  grants      GiftGrant[]
+
+  @@map("gifts")
+}
+
+model GiftGrant {
+  id                Int               @id @default(autoincrement())
+  giftId            Int               @map("gift_id")
+  gift              Gift              @relation(fields: [giftId], references: [id], onDelete: Cascade)
+  userId            Int               @map("user_id")
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status            GiftGrantStatus   @default(available)
+  usedAt            DateTime?         @map("used_at")
+  usedOrderId       Int?              @map("used_order_id")
+  usedOrder         Order?            @relation(fields: [usedOrderId], references: [id], onDelete: SetNull)
+  usedTransactionId Int?              @map("used_transaction_id")
+  usedTransaction   StoreTransaction? @relation(fields: [usedTransactionId], references: [id], onDelete: SetNull)
+  usedById          Int?              @map("used_by_id")
+  grantedById       Int               @map("granted_by_id")
+  createdAt         DateTime          @default(now()) @map("created_at")
+
+  @@index([userId, status])
+  @@map("gift_grants")
+}
+
+model Review {
+  id           Int          @id @default(autoincrement())
+  productId    String?      @map("product_id")
+  product      Product?     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  serviceId    String?      @map("service_id")
+  service      Service?     @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  userId       Int          @map("user_id")
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId      Int?         @map("order_id")
+  order        Order?       @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  bookingId    Int?         @map("booking_id")
+  booking      Booking?     @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  reviewerName String       @map("reviewer_name")
+  stars        Int
+  content      String
+  reply        String?
+  repliedById  Int?         @map("replied_by_id")
+  status       ReviewStatus @default(published)
+  createdAt    DateTime     @default(now()) @map("created_at")
+
+  @@unique([userId, productId, orderId])
+  @@unique([userId, serviceId, bookingId])
+  @@map("reviews")
+}
+
+model InventoryMovement {
+  id          Int          @id @default(autoincrement())
+  productId   String       @map("product_id")
+  product     Product      @relation(fields: [productId], references: [id], onDelete: Restrict)
+  type        MovementType
+  quantity    Int
+  note        String?
+  ref         String?
+  createdById Int?         @map("created_by_id")
+  createdAt   DateTime     @default(now()) @map("created_at")
+
+  @@index([productId, createdAt])
+  @@map("inventory_movements")
+}
+
+model LeaveRequest {
+  id              Int         @id @default(autoincrement())
+  staffId         Int         @map("staff_id")
+  staff           User        @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  startDate       DateTime    @map("start_date") @db.Date
+  endDate         DateTime    @map("end_date") @db.Date
+  halfDay         HalfDay?    @map("half_day")
+  reason          String
+  status          LeaveStatus @default(pending)
+  recordedByAdmin Boolean     @default(false) @map("recorded_by_admin")
+  decidedById     Int?        @map("decided_by_id")
+  decidedAt       DateTime?   @map("decided_at")
+  rejectReason    String?     @map("reject_reason")
+  createdAt       DateTime    @default(now()) @map("created_at")
+
+  @@index([staffId, startDate])
+  @@map("leave_requests")
+}
+
+model Payslip {
+  id             Int           @id @default(autoincrement())
+  staffId        Int           @map("staff_id")
+  staff          User          @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  month          String
+  baseSalary     Int           @map("base_salary")
+  standardDays   Int           @map("standard_days")
+  leaveHalfDays  Int           @map("leave_half_days")
+  leaveDeduction Int           @map("leave_deduction")
+  bonusTotal     Int           @map("bonus_total")
+  penaltyTotal   Int           @map("penalty_total")
+  net            Int
+  status         PayslipStatus @default(draft)
+  finalizedAt    DateTime?     @map("finalized_at")
+  emailedAt      DateTime?     @map("emailed_at")
+  revision       Int           @default(0)
+
+  @@unique([staffId, month])
+  @@map("payslips")
+}
+
+model PayAdjustment {
+  id          Int            @id @default(autoincrement())
+  staffId     Int            @map("staff_id")
+  staff       User           @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  month       String
+  type        AdjustmentType
+  amount      Int
+  reason      String
+  createdById Int            @map("created_by_id")
+  createdAt   DateTime       @default(now()) @map("created_at")
+
+  @@index([staffId, month])
+  @@map("pay_adjustments")
+}
+
+model Notification {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model Settings {
+  id                    Int      @id @default(1)
+  shopName              String   @map("shop_name")
+  phone                 String
+  email                 String
+  address               String
+  openTime              String   @map("open_time")
+  closeTime             String   @map("close_time")
+  zaloUrl               String   @map("zalo_url")
+  freeShippingThreshold Int      @map("free_shipping_threshold")
+  shippingFee           Int      @map("shipping_fee")
+  bookingSlots          String[] @map("booking_slots")
+  standardWorkDays      Int      @map("standard_work_days")
+  notifyNewBooking      Boolean  @default(true) @map("notify_new_booking")
+  notifyLowStock        Boolean  @default(true) @map("notify_low_stock")
+
+  @@map("settings")
+}

@@ -1,78 +1,24 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import '../../css/App.css'
+import { HomeFeatures } from '../../components/HomeFeatures'
+import { initialLanguage } from '../../preferences'
+import { cardTilt, flyToBag } from '../../components/motion'
+import { BookingCelebration } from '../../components/SpaAtmosphere'
+import { spaImages } from '../../spaImages'
+import { useMemo, useState, type FormEvent } from 'react'
 import { Footer } from '../../components/Footer'
+import { Lotus } from '../../components/Lotus'
 import { Icon } from '../../components/Icon'
-import { Modal } from '../../components/Modal'
+import { changeService } from '../../bag'
 import { Navbar, type SiteLanguage } from '../../components/Navbar'
 
-const heroImage = '/home/spa-model.png'
-const bodyImage = '/home/service-body.png'
-const facialImage = '/home/service-facial.png'
-const acupressureImage = '/home/service-acupressure.png'
-const acneImage = '/home/service-acne.png'
-const headSpaImage = '/home/service-headspa.png'
-const aboutImage = '/home/about-collage.png'
-const reviewImage = '/home/review-portrait.png'
-
-if (typeof window !== 'undefined' && 'IntersectionObserver' in window) {
-  document.documentElement.classList.add('scroll-reveal')
-}
-
-type Service = {
-  id: string
-  name: Record<SiteLanguage, string>
-  description: Record<SiteLanguage, string>
-  image: string
-  keywords: string
-}
-
-type CartItem = { serviceId: string; quantity: number }
+import { matchesSearch, services } from '../../catalog'
 type BookingState = 'idle' | 'sending' | 'success' | 'error'
-
-const services: Service[] = [
-  {
-    id: 'body',
-    name: { vi: 'Chăm sóc body', en: 'Body care' },
-    description: { vi: 'Thư giãn cơ thể với liệu trình chăm sóc toàn thân.', en: 'Relax with a restorative full body treatment.' },
-    image: bodyImage,
-    keywords: 'body massage massage body toàn thân thư giãn',
-  },
-  {
-    id: 'facial',
-    name: { vi: 'Massage mặt', en: 'Facial massage' },
-    description: { vi: 'Chăm sóc nhẹ nhàng, giúp làn da tươi sáng và thư thái.', en: 'A gentle facial ritual for refreshed, radiant skin.' },
-    image: facialImage,
-    keywords: 'mặt facial da massage chăm sóc skin',
-  },
-  {
-    id: 'acupressure',
-    name: { vi: 'Bấm huyệt', en: 'Acupressure' },
-    description: { vi: 'Liệu trình thư giãn tập trung vào các huyệt đạo.', en: 'A relaxing treatment focused on pressure points.' },
-    image: acupressureImage,
-    keywords: 'bấm huyệt massage pressure thư giãn',
-  },
-  {
-    id: 'acne',
-    name: { vi: 'Nặn mụn', en: 'Acne care' },
-    description: { vi: 'Làm sạch và chăm sóc da theo tình trạng của bạn.', en: 'A cleansing facial tailored to your skin needs.' },
-    image: acneImage,
-    keywords: 'mụn acne nặn mụn chăm sóc da facial',
-  },
-  {
-    id: 'headspa',
-    name: { vi: 'Gội đầu thư giãn', en: 'Relaxing head spa' },
-    description: { vi: 'Thả lỏng với liệu trình gội đầu và massage da đầu.', en: 'Unwind with a soothing wash and scalp massage.' },
-    image: headSpaImage,
-    keywords: 'gội đầu head spa tóc massage thư giãn hair',
-  },
-]
 
 const featuredServices = services
 
 const copy = {
   vi: {
     heroKicker: 'ANH THƠ BEAUTY & SPA',
-    heroTitle: 'Chăm sóc vẻ đẹp, nâng niu những phút giây thư thái',
+    heroTitle: ['Chăm sóc vẻ đẹp,', 'nâng niu những', 'phút giây thư thái'],
     heroDescription: 'Dành thời gian cho chính mình với các liệu trình chăm sóc da và cơ thể được thực hiện tận tâm.',
     book: 'Đặt lịch tư vấn',
     explore: 'Khám phá dịch vụ',
@@ -99,13 +45,13 @@ const copy = {
     emptyCart: 'Giỏ dịch vụ đang trống. Chọn dịch vụ bạn quan tâm để thêm vào đây.',
     cartTitle: 'Dịch vụ đã chọn',
     contactTitle: 'Chăm sóc khách hàng',
-    contactText: 'Bạn chưa cần tạo tài khoản để đặt lịch. Gửi yêu cầu, gọi cho spa hoặc nhắn WhatsApp để được tư vấn.',
+    contactText: 'Bạn chưa cần tạo tài khoản để đặt lịch. Gửi yêu cầu, gọi cho spa hoặc nhắn Zalo để được tư vấn.',
     accountBook: 'Đến form đặt lịch',
     remove: 'Xóa',
     continueShopping: 'Tiếp tục chọn dịch vụ',
     searchEmpty: 'Không tìm thấy dịch vụ phù hợp. Hãy thử từ khóa khác.',
     allServices: 'Tất cả dịch vụ',
-    bookingError: 'Chưa gửi được yêu cầu. Hãy kiểm tra kết nối backend và MySQL rồi thử lại.',
+    bookingError: 'Chưa gửi được yêu cầu. Vui lòng thử lại sau hoặc gọi 08686868686.',
     reviewQuotes: [
       'Dịch vụ tốt, nhân viên nhiệt tình, tôi sẽ quay lại.',
       'Không gian thư giãn, chăm sóc rất nhẹ nhàng và chu đáo.',
@@ -114,7 +60,7 @@ const copy = {
   },
   en: {
     heroKicker: 'ANH THO BEAUTY & SPA',
-    heroTitle: 'Thoughtful care for your beauty and wellbeing',
+    heroTitle: ['Thoughtful care', 'for your beauty', 'and wellbeing'],
     heroDescription: 'Make time for yourself with attentive skin and body treatments in a calm, welcoming space.',
     book: 'Book a consultation',
     explore: 'Explore treatments',
@@ -141,13 +87,13 @@ const copy = {
     emptyCart: 'Your bag is empty. Add a treatment you are interested in.',
     cartTitle: 'Selected treatments',
     contactTitle: 'Guest care',
-    contactText: 'You do not need an account to book. Send a request, call the spa, or message us on WhatsApp.',
+    contactText: 'You do not need an account to book. Send a request, call the spa, or message us on Zalo.',
     accountBook: 'Go to appointment form',
     remove: 'Remove',
     continueShopping: 'Explore treatments',
     searchEmpty: 'No matching treatments. Try another search term.',
     allServices: 'All treatments',
-    bookingError: 'Your request could not be sent. Check the backend and MySQL connection, then try again.',
+    bookingError: 'Your request could not be sent. Please try again later or call 08686868686.',
     reviewQuotes: [
       'Lovely service and such a caring team. I will be back.',
       'A calm space and a very relaxing, attentive treatment.',
@@ -156,35 +102,11 @@ const copy = {
   },
 } as const
 
-function normalize(value: string) {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLocaleLowerCase()
-    .trim()
-}
-
 function getNextHour() {
   const date = new Date()
   date.setHours(date.getHours() + 1, 0, 0, 0)
   const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
   return localDate.toISOString().slice(0, 16)
-}
-
-function loadCart(): CartItem[] {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem('anhtho-spa-cart') ?? '[]')
-    if (!Array.isArray(saved)) return []
-    return saved.filter((item): item is CartItem =>
-      item &&
-      typeof item.serviceId === 'string' &&
-      services.some((service) => service.id === item.serviceId) &&
-      Number.isInteger(item.quantity) &&
-      item.quantity > 0,
-    )
-  } catch {
-    return []
-  }
 }
 
 function Home() {
@@ -193,76 +115,22 @@ function Home() {
   const [bookingError, setBookingError] = useState('')
   const [selectedService, setSelectedService] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
-  const [cart, setCart] = useState<CartItem[]>(loadCart)
-  const [activeModal, setActiveModal] = useState<'cart' | 'account' | null>(null)
   const [aboutExpanded, setAboutExpanded] = useState(false)
-  const [language, setLanguage] = useState<SiteLanguage>('vi')
+  const [language, setLanguage] = useState<SiteLanguage>(initialLanguage)
   const [highContrast, setHighContrast] = useState(false)
   const content = copy[language]
 
-  useEffect(() => {
-    localStorage.setItem('anhtho-spa-cart', JSON.stringify(cart))
-  }, [cart])
-
-  useEffect(() => {
-    const revealTargets = document.querySelectorAll<HTMLElement>('[data-reveal], [data-reveal-stagger]')
-    if (!('IntersectionObserver' in window)) {
-      revealTargets.forEach((target) => target.classList.add('is-visible'))
-      return
-    }
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible')
-          observer.unobserve(entry.target)
-        }
-      })
-    }, { threshold: 0.12, rootMargin: '0px 0px -36px 0px' })
-
-    revealTargets.forEach((target) => observer.observe(target))
-    return () => observer.disconnect()
-  }, [])
-
   const visibleServices = useMemo(() => {
     if (!searchQuery) return featuredServices
-    const query = normalize(searchQuery)
-    return services.filter((service) =>
-      normalize(`${service.name.vi} ${service.name.en} ${service.description.vi} ${service.keywords}`).includes(query),
-    )
+    return services.filter(service => matchesSearch(service, searchQuery))
   }, [searchQuery])
-
-  const selectedCartItems = cart
-    .map((item) => ({
-      ...item,
-      service: services.find((service) => service.id === item.serviceId),
-    }))
-    .filter((item): item is CartItem & { service: Service } => Boolean(item.service))
-  const cartCount = cart.reduce((total, item) => total + item.quantity, 0)
 
   function scrollToBooking(serviceId?: string) {
     if (serviceId) setSelectedService(serviceId)
     setBookingState('idle')
     setBookingError('')
-    setActiveModal(null)
-    document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    document.getElementById('booking')?.scrollIntoView({ block: 'center' })
     window.setTimeout(() => document.getElementById('booking-name')?.focus({ preventScroll: true }), 350)
-  }
-
-  function addToCart(serviceId: string) {
-    setCart((current) => {
-      const existing = current.find((item) => item.serviceId === serviceId)
-      if (existing) {
-        return current.map((item) => item.serviceId === serviceId
-          ? { ...item, quantity: item.quantity + 1 }
-          : item)
-      }
-      return [...current, { serviceId, quantity: 1 }]
-    })
-  }
-
-  function removeFromCart(serviceId: string) {
-    setCart((current) => current.filter((item) => item.serviceId !== serviceId))
   }
 
   async function submitBooking(event: FormEvent<HTMLFormElement>) {
@@ -304,54 +172,44 @@ function Home() {
 
   return (
     <main className={`site-shell${highContrast ? ' high-contrast' : ''}`}>
+      <BookingCelebration success={bookingState === 'success'} />
       <Navbar
         activeHref="#home"
-        cartCount={cartCount}
+
         highContrast={highContrast}
         language={language}
         onContrastChange={setHighContrast}
         onLanguageChange={setLanguage}
         onOpenAccount={() => { window.location.href = '/login' }}
-        onOpenCart={() => setActiveModal('cart')}
+        onBookService={scrollToBooking}
         onSearch={setSearchQuery}
       />
 
-      <section className="hero-section" id="home" aria-label="Anh Thơ Beauty & Spa" data-reveal>
+      <section className="hero-section" id="home" aria-label="Anh Thơ Beauty & Spa">
         <div className="hero-copy">
           <p className="hero-kicker">{content.heroKicker}</p>
-          <h1>{content.heroTitle}</h1>
+          <h1>{content.heroTitle[0]}<br /> {content.heroTitle[1]}<br /> <em>{content.heroTitle[2]}</em></h1>
           <p className="hero-description">{content.heroDescription}</p>
           <div className="hero-actions">
             <button className="primary-action" onClick={() => scrollToBooking()} type="button">
               <Icon name="calendar" size={18} /> {content.book}
             </button>
-            <a className="text-action" href="#services">{content.explore} <span aria-hidden="true">→</span></a>
+            <a className="text-action" href="#services">{content.explore} <Icon name="arrow" size={20} /></a>
           </div>
-          <div className="hero-trust"><span>✦</span> {language === 'vi' ? 'Tận tâm trong từng liệu trình' : 'Thoughtful care in every treatment'}</div>
         </div>
-        <div className="hero-visual">
-          <img src={heroImage} alt={language === 'vi' ? 'Khách hàng thư giãn tại spa' : 'A guest relaxing at the spa'} />
-          <div className="hero-note"><span>ANH THƠ</span><small>Beauty in balance</small></div>
-        </div>
+        <picture className="hero-visual">
+          <source media="(max-width: 600px)" srcSet={spaImages.heroSmall} />
+          <img src={spaImages.hero} fetchPriority="high" width="1536" height="1024"
+            alt={language === 'vi' ? 'Khách hàng thư giãn tại spa' : 'A guest relaxing at the spa'} />
+        </picture>
       </section>
 
       <a className="floating-call" href="tel:08686868686" aria-label={language === 'vi' ? 'Gọi Anh Thơ Spa' : 'Call Anh Tho Spa'}>
         <Icon name="phone" size={24} />
       </a>
-      <a
-        className="floating-message"
-        href="https://wa.me/8486868686"
-        target="_blank"
-        rel="noreferrer"
-        aria-label={language === 'vi' ? 'Nhắn tin WhatsApp cho Anh Thơ Spa' : 'Message Anh Tho Spa on WhatsApp'}
-        title={language === 'vi' ? 'Nhắn tin WhatsApp' : 'Message on WhatsApp'}
-      >
-        <Icon name="whatsapp" size={25} />
-      </a>
 
-      <div className="welcome-title" data-reveal>{content.welcome}</div>
-
-      <section className="services-section" id="services" data-reveal>
+      <section className="services-section" id="services">
+        <div className="lotus-divider"><Lotus /></div>
         <div className="section-heading">
           <div>
             <p className="eyebrow">{language === 'vi' ? 'DỊCH VỤ CỦA CHÚNG TÔI' : 'OUR TREATMENTS'}</p>
@@ -366,18 +224,18 @@ function Home() {
         </div>
 
         {visibleServices.length > 0 ? (
-          <div className="service-grid" data-reveal-stagger>
+          <div className="service-grid">
             {visibleServices.map((service) => (
-              <article className="service-card service-card--round" key={service.id}>
+              <article {...cardTilt} className="service-card" key={service.id}>
                 <button className="service-image-button" onClick={() => scrollToBooking(service.id)} type="button" aria-label={`${content.choose}: ${service.name[language]}`}>
-                  <img src={service.image} alt="" />
+                  <img loading="lazy" src={service.image} alt="" />
                 </button>
                 <div className="service-card-copy">
                   <h3>{service.name[language]}</h3>
                   <p>{service.description[language]}</p>
                   <div className="service-card-actions">
                     <button className="card-book-button" onClick={() => scrollToBooking(service.id)} type="button">{content.book}</button>
-                    <button className="card-add-button" onClick={() => addToCart(service.id)} type="button" aria-label={`${content.addToCart}: ${service.name[language]}`} title={content.addToCart}>
+                    <button className="card-add-button" onClick={(event) => { changeService(service.id, 1); flyToBag(event.currentTarget, service.image) }} type="button" aria-label={`${content.addToCart}: ${service.name[language]}`} title={content.addToCart}>
                       <Icon name="bag" size={19} />
                     </button>
                   </div>
@@ -400,7 +258,7 @@ function Home() {
               type="button"
               aria-label={`${content.book}: ${service.name[language]}`}
             >
-              <img src={service.image} alt="" />
+              <img loading="lazy" src={service.image} alt="" />
               <span>{service.name[language]}</span>
             </button>
           ))}
@@ -408,7 +266,7 @@ function Home() {
             className="promo-explore"
             onClick={() => {
               setSearchQuery('')
-              document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' })
+              document.getElementById('services')?.scrollIntoView()
             }}
             type="button"
           >
@@ -417,8 +275,8 @@ function Home() {
         </div>
       </section>
 
-      <section className="about-section" id="about" data-reveal>
-        <div className="about-image-wrap"><img src={aboutImage} alt={language === 'vi' ? 'Không gian thư giãn tại Anh Thơ Spa' : 'A relaxing space at Anh Tho Spa'} /></div>
+      <section className="about-section" aria-label={content.welcome} id="about" data-reveal>
+        <div className="about-image-wrap"><img loading="lazy" src={spaImages.studio} alt={language === 'vi' ? 'Không gian thư giãn tại Anh Thơ Spa' : 'A relaxing space at Anh Tho Spa'} /></div>
         <div className="about-copy">
           <p className="eyebrow">{language === 'vi' ? 'VỀ CHÚNG TÔI' : 'OUR STORY'}</p>
           <h2>{content.aboutTitle}</h2>
@@ -436,7 +294,7 @@ function Home() {
           <h2>{content.reviewsTitle}</h2>
           <div className="review-card">
             <button className="review-arrow" aria-label={language === 'vi' ? 'Đánh giá trước' : 'Previous review'} onClick={() => setReviewIndex((reviewIndex + content.reviewQuotes.length - 1) % content.reviewQuotes.length)} type="button">‹</button>
-            <img src={reviewImage} alt={language === 'vi' ? 'Khách hàng của Anh Thơ Spa' : 'An Anh Tho Spa guest'} />
+            <img src={spaImages.review} alt={language === 'vi' ? 'Khách hàng của Anh Thơ Spa' : 'An Anh Tho Spa guest'} />
             <div className="review-content">
               <div className="stars" aria-label="5 stars">★★★★★</div>
               <p>{content.reviewQuotes[reviewIndex]}</p>
@@ -454,7 +312,7 @@ function Home() {
             <label className="visually-hidden" htmlFor="booking-name">{content.name}</label>
             <input id="booking-name" name="name" placeholder={content.name} minLength={2} maxLength={120} autoComplete="name" required />
             <label className="visually-hidden" htmlFor="booking-phone">{content.phone}</label>
-            <input id="booking-phone" name="phone" type="tel" placeholder={content.phone} autoComplete="tel" pattern="[-+0-9 ().]{9,20}" title={language === 'vi' ? 'Nhập số điện thoại hợp lệ' : 'Enter a valid phone number'} required />
+            <input id="booking-phone" name="phone" type="tel" placeholder={content.phone} autoComplete="tel" pattern="[\-+0-9 \(\).]{9,20}" title={language === 'vi' ? 'Nhập số điện thoại hợp lệ' : 'Enter a valid phone number'} required />
             <label className="visually-hidden" htmlFor="booking-service">{content.selectService}</label>
             <select id="booking-service" name="service" value={selectedService} onChange={(event) => setSelectedService(event.target.value)} required>
               <option value="" disabled>{content.selectService}</option>
@@ -471,44 +329,9 @@ function Home() {
         </div>
       </section>
 
-      <Footer year={2026} language={language} />
+      <HomeFeatures en={language === 'en'} />
+      <Footer language={language} />
 
-      {activeModal === 'cart' && (
-        <Modal title={content.cartTitle} onClose={() => setActiveModal(null)}>
-          <div className="modal-body">
-            {selectedCartItems.length === 0 ? (
-              <p>{content.emptyCart}</p>
-            ) : (
-              <ul className="cart-list">
-                {selectedCartItems.map(({ service, quantity }) => (
-                  <li className="cart-item" key={service.id}>
-                    <span>{service.name[language]}{quantity > 1 ? ` × ${quantity}` : ''}</span>
-                    <div className="cart-item-actions">
-                      <button type="button" onClick={() => scrollToBooking(service.id)}>{content.book}</button>
-                      <button type="button" onClick={() => removeFromCart(service.id)}>{content.remove}</button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="modal-actions">
-              <button className="secondary-action" onClick={() => setActiveModal(null)} type="button">{content.continueShopping}</button>
-            </div>
-          </div>
-        </Modal>
-      )}
-
-      {activeModal === 'account' && (
-        <Modal title={content.contactTitle} onClose={() => setActiveModal(null)}>
-          <div className="modal-body">
-            <p>{content.contactText}</p>
-            <div className="modal-actions">
-              <button onClick={() => scrollToBooking()} type="button">{content.accountBook}</button>
-              <a href="tel:08686868686"><Icon name="phone" size={17} /> {language === 'vi' ? 'Gọi 0868 686 8686' : 'Call 0868 686 8686'}</a>
-            </div>
-          </div>
-        </Modal>
-      )}
     </main>
   )
 }

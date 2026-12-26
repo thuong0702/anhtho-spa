@@ -4,3 +4,5 @@ coverage/
 .env
 .DS_Store
 *.log
+be/src/generated/
+.superpowers/

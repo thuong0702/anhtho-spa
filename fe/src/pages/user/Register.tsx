@@ -1,33 +1,22 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { PhoneLogin } from '../../components/PhoneLogin'
+import { initialLanguage } from '../../preferences'
+import { spaImages } from '../../spaImages'
+import { useState, type FormEvent } from 'react'
 import { Footer } from '../../components/Footer'
 import { Icon } from '../../components/Icon'
 import { Navbar, type SiteLanguage } from '../../components/Navbar'
+import { api, ApiError } from '../../api'
+import { setSession, type SessionUser } from '../../session'
 import '../../css/Login.css'
 
 export default function Register() {
-  const [language, setLanguage] = useState<SiteLanguage>('vi')
+  const [language, setLanguage] = useState<SiteLanguage>(initialLanguage)
   const [highContrast, setHighContrast] = useState(false)
   const [showPasswords, setShowPasswords] = useState(false)
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState(false)
   const en = language === 'en'
-
-  useEffect(() => {
-    const targets = document.querySelectorAll<HTMLElement>('[data-reveal], [data-reveal-stagger]')
-    if (!('IntersectionObserver' in window)) {
-      targets.forEach((target) => target.classList.add('is-visible'))
-      return
-    }
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return
-        entry.target.classList.add('is-visible')
-        observer.unobserve(entry.target)
-      })
-    }, { threshold: 0.12, rootMargin: '0px 0px -30px 0px' })
-    targets.forEach((target) => observer.observe(target))
-    return () => observer.disconnect()
-  }, [])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -38,29 +27,25 @@ export default function Register() {
       return
     }
     setNotice('')
-    const api = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/$/, '')
+    setBusy(true)
     try {
-      const response = await fetch(`${api}/auth/register`, {
+      const { user } = await api<{ message: string; user: SessionUser }>('/auth/register', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        body: {
           name: formData.get('name'),
           phone: formData.get('phone'),
           email: formData.get('email'),
           password: formData.get('password'),
-        }),
+        },
       })
-      const result = await response.json().catch(() => ({})) as { message?: string | string[] }
-      if (!response.ok) {
-        const message = Array.isArray(result.message) ? result.message[0] : result.message
-        setNotice(message || (en ? 'Could not create the account.' : 'Chưa thể tạo tài khoản. Vui lòng thử lại.'))
-        return
-      }
+      setSession(user)
       setNotice(en ? 'Account created successfully.' : 'Tạo tài khoản thành công.')
       form.reset()
       setAcceptedTerms(false)
-    } catch {
-      setNotice(en ? 'Cannot reach the server. Please try again.' : 'Không kết nối được máy chủ. Vui lòng thử lại.')
+      setTimeout(() => location.assign('/'), 1200)
+    } catch (caught) {
+      setNotice(caught instanceof ApiError ? caught.message : (en ? 'Could not create the account.' : 'Chưa thể tạo tài khoản. Vui lòng thử lại.'))
+      setBusy(false)
     }
   }
 
@@ -72,15 +57,17 @@ export default function Register() {
         highContrast={highContrast}
         onLanguageChange={setLanguage}
         onContrastChange={setHighContrast}
-        onOpenCart={() => { window.location.href = '/products' }}
+
         onOpenAccount={() => { window.location.href = '/login' }}
       />
 
       <section className="login-stage register-stage">
+        <img className="auth-image" src={spaImages.studio} alt=""/>
         <div className="login-card register-card">
           <p className="login-kicker">ANH THƠ BEAUTY &amp; SPA</p>
           <h1>{en ? 'Create account' : 'Đăng ký'}</h1>
           <span className="login-heading-rule" />
+          <PhoneLogin en={en}/>
 
           <form className="register-form" onSubmit={handleSubmit}>
             <label className="login-input-wrap">
@@ -89,7 +76,7 @@ export default function Register() {
             </label>
             <label className="login-input-wrap">
               <svg className="login-lock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5 9 3l2 4.5-2 1.7a15 15 0 0 0 5.8 5.8l1.7-2 4.5 2-.5 2.4a3 3 0 0 1-3.3 2.4C10 19 5 14 4.2 6.8a3 3 0 0 1 2.4-3.3Z"/></svg>
-              <input name="phone" type="tel" autoComplete="tel" placeholder={en ? 'Phone number' : 'Số điện thoại'} pattern="[-+0-9 ().]{9,20}" required />
+              <input name="phone" type="tel" autoComplete="tel" placeholder={en ? 'Phone number' : 'Số điện thoại'} pattern="[\-+0-9 \(\).]{9,20}" required />
             </label>
             <label className="login-input-wrap register-email">
               <svg className="login-lock-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
@@ -113,7 +100,7 @@ export default function Register() {
             </label>
 
             {notice && <p className="login-notice" role="status">{notice}</p>}
-            <button className="login-submit" type="submit">{en ? 'Create account' : 'Đăng ký'} <span aria-hidden="true">→</span></button>
+            <button className="login-submit" type="submit" disabled={busy}>{en ? 'Create account' : 'Đăng ký'} <span aria-hidden="true">→</span></button>
           </form>
 
           <div className="login-divider"><span />{en ? 'Or sign up with' : 'Hoặc đăng ký với'}<span /></div>
@@ -127,9 +114,8 @@ export default function Register() {
 
       <div className="login-floating-links">
         <a className="floating-call" href="tel:08686868686" aria-label={en ? 'Call Anh Tho Spa' : 'Gọi Anh Thơ Spa'}><Icon name="phone" size={22} /></a>
-        <a className="floating-message" href="https://wa.me/8486868686" target="_blank" rel="noreferrer" aria-label={en ? 'Message on WhatsApp' : 'Nhắn tin WhatsApp'}><Icon name="whatsapp" size={24} /></a>
       </div>
-      <Footer year={2026} language={language} />
+      <Footer language={language} />
     </main>
   )
 }

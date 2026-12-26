@@ -1,117 +1,236 @@
-import { useMemo, useState, type FormEvent } from 'react'
-import { Icon } from '../../components/Icon'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { ApiError, api } from '../../api'
+import { AdminShell } from '../../components/AdminShell'
+import { BulkActions } from '../../components/BulkActions'
+import { Clock } from '../../components/Clock'
 import { Modal } from '../../components/Modal'
-import '../../css/AdminDashboard.css'
+import { avatarInitial, useSession, type Role } from '../../session'
+import {
+  ALL_ROLES, ALL_STATUSES, ROLE_LABEL, STATUS_LABEL, accountStats, createdLabel, emptyForm, filterRows, formError, formFromRow,
+  selectableIds, spendLabel, tierLabel, toPayload, type AccountForm, type AdminUserRow, type TierOption,
+} from './accounts'
 import '../../css/AdminUsers.css'
 
-type AccountRole = 'Khách hàng' | 'Nhân viên' | 'Quản trị viên'
-type AccountStatus = 'Hoạt động' | 'Đã khóa'
-type User = { id: number; name: string; phone: string; email: string; role: AccountRole; status: AccountStatus; created: string }
+type Notice = { text: string; error?: boolean }
 
-const initialUsers: User[] = [
-  { id: 1, name: 'Nguyễn Thị Lan', phone: '0987 654 321', email: 'lannguyen@gmail.com', role: 'Khách hàng', status: 'Hoạt động', created: '12/09/2025' },
-  { id: 2, name: 'Trần Thị Mai', phone: '0965 432 100', email: 'maitrn@gmail.com', role: 'Khách hàng', status: 'Hoạt động', created: '10/09/2025' },
-  { id: 3, name: 'Lê Hoàng Mai', phone: '0912 345 678', email: 'maile@gmail.com', role: 'Khách hàng', status: 'Hoạt động', created: '08/09/2025' },
-  { id: 4, name: 'Phạm Thu Hà', phone: '0988 776 655', email: 'hapham@gmail.com', role: 'Khách hàng', status: 'Hoạt động', created: '05/09/2025' },
-  { id: 5, name: 'Vũ Thị Hồng', phone: '0975 321 987', email: 'hongvu@gmail.com', role: 'Khách hàng', status: 'Hoạt động', created: '03/09/2025' },
-  { id: 6, name: 'Nguyễn Văn Tuấn', phone: '0909 888 777', email: 'tuannguyen@spa.com', role: 'Nhân viên', status: 'Hoạt động', created: '01/09/2025' },
-  { id: 7, name: 'Trần Thị Bích', phone: '0936 555 444', email: 'bichtran@spa.com', role: 'Nhân viên', status: 'Hoạt động', created: '28/08/2025' },
-  { id: 8, name: 'Lê Thị Dung', phone: '0977 222 333', email: 'dung.le@spa.com', role: 'Nhân viên', status: 'Đã khóa', created: '20/08/2025' },
-  { id: 9, name: 'Hoàng Minh Anh', phone: '0922 111 000', email: 'anhhoang@gmail.com', role: 'Quản trị viên', status: 'Hoạt động', created: '15/08/2025' },
-  { id: 10, name: 'Đỗ Phương Anh', phone: '0986 654 321', email: 'anhdo@spa.com', role: 'Khách hàng', status: 'Hoạt động', created: '10/08/2025' },
-]
+function errorText(error: unknown): string {
+  return error instanceof ApiError ? error.message : 'Đã xảy ra lỗi. Vui lòng thử lại.'
+}
 
-const adminMenu = [
-  ['⌂', 'Tổng quan', '/admin'], ['♙', 'Quản lý người dùng', '/admin/users'], ['▧', 'Quản lý sản phẩm', '/admin/products'], ['❋', 'Quản lý dịch vụ', '/admin/services'], ['▦', 'Quản lý danh mục', '/admin/categories'], ['🛒', 'Quản lý đơn hàng', '/admin/orders'], ['calendar', 'Quản lý đặt lịch', '/admin/bookings'], ['◇', 'Quản lý khuyến mãi', '/admin/promotions'], ['▤', 'Quản lý kho', '/admin/inventory'], ['☆', 'Quản lý đánh giá', '/admin/reviews'], ['▣', 'Giao dịch tại cửa hàng', '/admin/transactions'],
-]
+function RoleTag({ role }: { role: Role }) {
+  return <span className={`user-role-tag user-role-tag--${role}`}>{ROLE_LABEL[role]}</span>
+}
 
-function RoleTag({ role }: { role: AccountRole }) {
-  const style = role === 'Quản trị viên' ? 'admin' : role === 'Nhân viên' ? 'staff' : 'customer'
-  return <span className={`user-role-tag user-role-tag--${style}`}>{role}</span>
+function TierCell({ row }: { row: AdminUserRow }) {
+  if (row.role !== 'customer') return <>{tierLabel(row)}</>
+  return <span className="admin-user-tier"><i aria-hidden="true" style={{ background: row.tier?.color ?? '#cbb9b2' }}/>{tierLabel(row)}</span>
 }
 
 export default function AdminUsers() {
-  const [users, setUsers] = useState(initialUsers)
+  const me = useSession()
+  const [rows, setRows] = useState<AdminUserRow[] | null>(null)
+  const [tiers, setTiers] = useState<TierOption[]>([])
+  const [loadError, setLoadError] = useState('')
   const [query, setQuery] = useState('')
-  const [roleFilter, setRoleFilter] = useState('Tất cả vai trò')
-  const [statusFilter, setStatusFilter] = useState('Tất cả trạng thái')
+  const [roleFilter, setRoleFilter] = useState(ALL_ROLES)
+  const [statusFilter, setStatusFilter] = useState(ALL_STATUSES)
   const [selected, setSelected] = useState<number[]>([])
-  const [formOpen, setFormOpen] = useState(false)
-  const [editingId, setEditingId] = useState<number | null>(null)
-  const [profileOpen, setProfileOpen] = useState(false)
-  const [notice, setNotice] = useState('')
-  const [form, setForm] = useState({ name: '', phone: '', email: '', role: 'Nhân viên' as AccountRole })
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const [editing, setEditing] = useState<AdminUserRow | 'new' | null>(null)
+  const [form, setForm] = useState<AccountForm>(emptyForm)
+  const [formMessage, setFormMessage] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [temp, setTemp] = useState<{ name: string; password: string } | null>(null)
+  const [copyMessage, setCopyMessage] = useState('')
 
-  const filteredUsers = useMemo(() => users.filter((user) => {
-    const matchesSearch = `${user.name} ${user.phone} ${user.email}`.toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi'))
-    const matchesRole = roleFilter === 'Tất cả vai trò' || user.role === roleFilter
-    const matchesStatus = statusFilter === 'Tất cả trạng thái' || user.status === statusFilter
-    return matchesSearch && matchesRole && matchesStatus
-  }), [users, query, roleFilter, statusFilter])
-  const customerCount = users.filter((user) => user.role === 'Khách hàng').length
-  const staffCount = users.filter((user) => user.role === 'Nhân viên').length
-  const lockedCount = users.filter((user) => user.status === 'Đã khóa').length
-  const allVisibleSelected = filteredUsers.length > 0 && filteredUsers.every((user) => selected.includes(user.id))
+  const reload = useCallback(() => Promise.all([api<AdminUserRow[]>('/admin/users'), api<TierOption[]>('/admin/tiers')]).then(
+    ([users, tierList]) => {
+      setRows(users)
+      setTiers(tierList)
+      setLoadError('')
+      setSelected((current) => current.filter((id) => users.some((u) => u.id === id)))
+    },
+    (error: unknown) => setLoadError(errorText(error)),
+  ), [])
+  useEffect(() => { void reload() }, [reload])
 
-  function addUser(event: FormEvent<HTMLFormElement>) {
+  const all = useMemo(() => rows ?? [], [rows])
+  const visible = useMemo(() => filterRows(all, query, roleFilter, statusFilter), [all, query, roleFilter, statusFilter])
+  const visibleIds = selectableIds(visible, me?.id)
+  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.includes(id))
+  const stats = accountStats(all)
+  const isSelf = (row: AdminUserRow) => row.id === me?.id
+  const editingSelf = editing !== null && editing !== 'new' && isSelf(editing)
+
+  async function run(action: () => Promise<string>) {
+    try {
+      setNotice({ text: await action() })
+      await reload()
+    } catch (error) {
+      setNotice({ text: errorText(error), error: true })
+    }
+  }
+
+  function toggleStatus(row: AdminUserRow) {
+    const status = row.status === 'active' ? 'locked' : 'active'
+    void run(async () => {
+      await api(`/admin/users/${row.id}/status`, { method: 'POST', body: { status } })
+      return status === 'locked' ? `Đã khóa tài khoản ${row.fullName}.` : `Đã mở khóa tài khoản ${row.fullName}.`
+    })
+  }
+
+  function resetPassword(row: AdminUserRow) {
+    if (!confirm(`Đặt lại mật khẩu cho ${row.fullName}? Mật khẩu hiện tại sẽ không dùng được nữa.`)) return
+    void run(async () => {
+      const result = await api<{ tempPassword: string }>(`/admin/users/${row.id}/reset-password`, { method: 'POST' })
+      setCopyMessage('')
+      setTemp({ name: row.fullName, password: result.tempPassword })
+      return `Đã đặt lại mật khẩu cho ${row.fullName}.`
+    })
+  }
+
+  function openForm(row: AdminUserRow | 'new') {
+    setForm(row === 'new' ? emptyForm() : formFromRow(row))
+    setFormMessage('')
+    setEditing(row)
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (users.some((user) => user.id !== editingId && (user.email.toLowerCase() === form.email.trim().toLowerCase() || user.phone.replace(/\D/g, '') === form.phone.replace(/\D/g, '')))) {
-      setNotice('Email hoặc số điện thoại này đã được sử dụng.')
-      return
+    const problem = formError(form)
+    if (problem) {setFormMessage(problem); return}
+    setSaving(true)
+    setFormMessage('')
+    try {
+      const body = toPayload(form)
+      if (editing === 'new') {
+        const created = await api<{ user: AdminUserRow; tempPassword: string }>('/admin/users', { method: 'POST', body })
+        setCopyMessage('')
+        setTemp({ name: created.user.fullName, password: created.tempPassword })
+        setNotice({ text: `Đã tạo tài khoản ${created.user.fullName} (${ROLE_LABEL[created.user.role]}).` })
+      } else if (editing) {
+        await api(`/admin/users/${editing.id}`, { method: 'PATCH', body })
+        setNotice({ text: `Đã cập nhật tài khoản ${body.fullName}.` })
+      }
+      setEditing(null)
+      await reload()
+    } catch (error) {
+      setFormMessage(errorText(error))
+    } finally {
+      setSaving(false)
     }
-    if (editingId !== null) {
-      setUsers((current) => current.map((user) => user.id === editingId ? { ...user, ...form } : user))
-      setNotice(`Đã cập nhật tài khoản ${form.name}.`)
-      setEditingId(null)
-      setFormOpen(false)
-      return
+  }
+
+  async function copyTemp(password: string) {
+    try {
+      await navigator.clipboard.writeText(password)
+      setCopyMessage('Đã sao chép.')
+    } catch {
+      setCopyMessage('Không sao chép được. Hãy bôi đen mật khẩu và sao chép thủ công.')
     }
-    const nextUser: User = { ...form, id: Date.now(), status: 'Hoạt động', created: new Date().toLocaleDateString('vi-VN') }
-    setUsers((current) => [nextUser, ...current])
-    setSelected([])
-    setForm({ name: '', phone: '', email: '', role: 'Nhân viên' })
-    setFormOpen(false)
-    setNotice(`Đã thêm ${nextUser.name} với quyền ${nextUser.role}. Bản xem trước chưa gửi lời mời đăng nhập.`)
   }
 
-  function toggleStatus(user: User) {
-    setUsers((current) => current.map((item) => item.id === user.id ? { ...item, status: item.status === 'Hoạt động' ? 'Đã khóa' : 'Hoạt động' } : item))
-  }
+  const statCards: [string, string, number, string][] = [
+    ['♙', 'Tổng số tài khoản', stats.total, 'rose'], ['♧', 'Khách hàng', stats.customers, 'pink'],
+    ['♙', 'Nhân viên & quản trị', stats.team, 'blue'], ['▣', 'Tài khoản bị khóa', stats.locked, 'orange'],
+  ]
 
-  function deleteSelected() {
-    setUsers((current) => current.filter((user) => !selected.includes(user.id)))
-    setSelected([])
-    setNotice('Đã xóa các tài khoản được chọn khỏi danh sách xem trước.')
-  }
+  return <AdminShell page="admin-users-page" query={query} search={setQuery}>
+    <main className="admin-users-main">
+      <header className="admin-users-heading"><div><h1>Tài khoản &amp; phân quyền</h1><p>Tạo tài khoản, phân quyền nhân viên, quản trị viên và gán hạng thành viên cho khách hàng.</p></div><Clock/></header>
 
-  return <div className="admin-page admin-users-page">
-    <aside className="admin-sidebar">
-      <a className="admin-brand" href="/admin" aria-label="Anh Thơ Admin"><span className="admin-brand-mark"><b>ANH THƠ</b><small>BEAUTY &amp; SPA</small></span></a>
-      <nav className="admin-nav" aria-label="Điều hướng quản trị">{adminMenu.map(([icon, label, href]) => <a key={label} className={label === 'Quản lý người dùng' ? 'active' : ''} href={href}><span aria-hidden="true">{icon === 'calendar' ? <Icon name="calendar" size={20} /> : icon}</span>{label}</a>)}</nav>
-      <div className="admin-sidebar-bottom"><a href="/admin/settings"><span>⚙</span>Cài đặt</a><a href="/login"><span>⇥</span>Đăng xuất <b>→</b></a></div>
-    </aside>
+      <section className="admin-user-stats">{statCards.map(([icon, label, value, tone]) =>
+        <article className="admin-panel admin-user-stat" key={label}><span className={`admin-stat-icon admin-stat-icon--${tone}`}>{icon}</span><div><p>{label}</p><strong>{rows ? value : '…'}</strong></div></article>)}
+      </section>
 
-    <div className="admin-workspace">
-      <header className="admin-topbar"><a className="admin-users-home" href="/admin" aria-label="Tổng quan admin">☰</a><label className="admin-search"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm kiếm theo tên, số điện thoại, email..." /></label><div className="admin-topbar-actions"><button className="admin-notification" type="button" aria-label="Thông báo">♧<i>3</i></button><div className="admin-popover-wrap"><button className="admin-profile" type="button" onClick={() => setProfileOpen((value) => !value)}><span className="admin-avatar">A</span><span><b>admin</b><small>Quản trị viên</small></span><i>⌄</i></button>{profileOpen && <div className="admin-popover admin-profile-popover"><b>Quản trị viên</b><a href="/admin/settings">Cài đặt tài khoản</a><a className="admin-profile-site-link" href="/">Về website người dùng <span aria-hidden="true">↗</span></a><a href="/login">Đăng xuất</a></div>}</div></div></header>
+      <section className="admin-panel admin-user-table-panel">
+        <div className="admin-user-toolbar">
+          <label className="admin-user-search"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm kiếm theo tên, SĐT, email..."/></label>
+          <select aria-label="Lọc theo vai trò" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}><option>{ALL_ROLES}</option><option>Khách hàng</option><option>Nhân viên</option><option>Quản trị viên</option></select>
+          <select aria-label="Lọc theo trạng thái" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}><option>{ALL_STATUSES}</option><option>Hoạt động</option><option>Đã khóa</option></select>
+          <button className="admin-add-user" type="button" onClick={() => openForm('new')}><span>＋</span>Thêm tài khoản</button>
+        </div>
+        {loadError && <p className="admin-user-notice error" role="alert">{loadError}<button type="button" onClick={() => void reload()}>Thử lại</button></p>}
+        {notice && <p className={`admin-user-notice${notice.error ? ' error' : ''}`} role="status">{notice.text}<button type="button" onClick={() => setNotice(null)} aria-label="Đóng">×</button></p>}
+        <BulkActions count={selected.length} options={['Hoạt động', 'Đã khóa'] as const} apply={(label) => {
+          const status = label === 'Đã khóa' ? 'locked' : 'active'
+          const ids = selected
+          void run(async () => {
+            const result = await api<{ updated: number }>('/admin/users/bulk-status', { method: 'POST', body: { ids, status } })
+            setSelected([])
+            return `Đã chuyển ${result.updated} tài khoản sang "${label}".`
+          })
+        }}/>
+        <div className="admin-users-table-scroll">
+          <table className="admin-users-table manageable">
+            <thead><tr>
+              <th><input type="checkbox" aria-label="Chọn tất cả tài khoản" checked={allVisibleSelected} onChange={(e) => setSelected(e.target.checked ? [...new Set([...selected, ...visibleIds])] : selected.filter((id) => !visibleIds.includes(id)))}/></th>
+              <th>STT</th><th>Tên</th><th>SĐT</th><th>Email</th><th>Vai trò</th><th>Hạng</th><th>Trạng thái</th><th>Tổng chi tiêu</th><th>Ngày tạo</th><th>Thao tác</th>
+            </tr></thead>
+            <tbody>{visible.map((row, index) => <tr key={row.id}>
+              <td><input type="checkbox" aria-label={`Chọn ${row.fullName}`} disabled={isSelf(row)} checked={selected.includes(row.id)} onChange={(e) => setSelected((current) => e.target.checked ? [...current, row.id] : current.filter((id) => id !== row.id))}/></td>
+              <td>{index + 1}</td>
+              <td><span className="admin-user-person"><i>{avatarInitial(row.fullName)}</i><b>{row.fullName}{isSelf(row) && ' (bạn)'}</b></span></td>
+              <td>{row.phone ?? '—'}</td>
+              <td>{row.email ?? '—'}</td>
+              <td><RoleTag role={row.role}/></td>
+              <td><TierCell row={row}/></td>
+              <td><span className={`admin-user-status${row.status === 'locked' ? ' locked' : ''}`}>{STATUS_LABEL[row.status]}</span></td>
+              <td>{spendLabel(row)}</td>
+              <td>{createdLabel(row)}</td>
+              <td><div className="admin-user-actions">
+                <button type="button" title="Sửa" aria-label={`Sửa ${row.fullName}`} onClick={() => openForm(row)}>✎</button>
+                <button type="button" title={isSelf(row) ? 'Bạn không thể tự khóa mình' : row.status === 'active' ? 'Khóa' : 'Mở khóa'}
+                  aria-label={`${row.status === 'active' ? 'Khóa' : 'Mở khóa'} ${row.fullName}`} disabled={isSelf(row)} onClick={() => toggleStatus(row)}>{row.status === 'active' ? '⊘' : '↺'}</button>
+                <button type="button" title={isSelf(row) ? 'Dùng "Đổi mật khẩu" trong menu tài khoản' : 'Đặt lại mật khẩu'}
+                  aria-label={`Đặt lại mật khẩu cho ${row.fullName}`} disabled={isSelf(row)} onClick={() => resetPassword(row)}>⚿</button>
+              </div></td>
+            </tr>)}</tbody>
+          </table>
+          {!rows && !loadError && <p className="admin-no-results">Đang tải…</p>}
+          {rows && visible.length === 0 && <p className="admin-no-results">Không tìm thấy tài khoản phù hợp.</p>}
+        </div>
+        <div className="admin-users-pagination"><span>Hiển thị {visible.length} trong tổng {all.length} tài khoản</span></div>
+      </section>
+    </main>
 
-      <main className="admin-users-main">
-        <header className="admin-users-heading"><div><h1>Quản lý người dùng</h1><p>Quản lý danh sách khách hàng và tài khoản dùng trong hệ thống</p></div><time>{new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</time></header>
+    {editing && <Modal title={editing === 'new' ? 'Thêm tài khoản' : 'Sửa tài khoản'} onClose={() => setEditing(null)}>
+      <form className="admin-user-form" onSubmit={(e) => void submit(e)} noValidate>
+        <label>Họ và tên<input value={form.fullName} maxLength={120} onChange={(e) => setForm({ ...form, fullName: e.target.value })} placeholder="Nhập họ tên"/></label>
+        <label>Số điện thoại<input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="Ví dụ 0987 654 321"/></label>
+        <label>Email<input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="name@example.com"/></label>
+        <label>Vai trò<select value={form.role} disabled={editingSelf} onChange={(e) => setForm({ ...form, role: e.target.value as Role })}>
+          <option value="staff">Nhân viên</option><option value="admin">Quản trị viên</option><option value="customer">Khách hàng</option>
+        </select></label>
+        {form.role === 'customer'
+          ? <label>Hạng thành viên<select value={form.tierId} onChange={(e) => setForm({ ...form, tierId: e.target.value })}>
+            <option value="">Thường</option>{tiers.map((t) => <option key={t.id} value={String(t.id)}>{t.name}</option>)}
+          </select></label>
+          : <>
+            <label>Chuyên môn (VI)<input value={form.specialtyVi} maxLength={120} onChange={(e) => setForm({ ...form, specialtyVi: e.target.value })} placeholder="Ví dụ: Chăm sóc da"/></label>
+            <label>Chuyên môn (EN)<input value={form.specialtyEn} maxLength={120} onChange={(e) => setForm({ ...form, specialtyEn: e.target.value })} placeholder="e.g. Skin care"/></label>
+            <label className="admin-user-check"><input type="checkbox" checked={form.bookable} onChange={(e) => setForm({ ...form, bookable: e.target.checked })}/>Nhận khách đặt lịch</label>
+            <label>Lương cơ bản (đ)<input inputMode="numeric" value={form.baseSalary} onChange={(e) => setForm({ ...form, baseSalary: e.target.value })} placeholder="Ví dụ 7.000.000"/></label>
+          </>}
+        {formMessage && <p className="admin-user-form-error" role="alert">{formMessage}</p>}
+        <p>Cần ít nhất email hoặc số điện thoại.{editing === 'new' && ' Sau khi tạo, mật khẩu tạm hiện một lần; người dùng phải đổi mật khẩu ở lần đăng nhập đầu.'}</p>
+        <div className="admin-user-form-actions">
+          <button type="button" onClick={() => setEditing(null)}>Hủy</button>
+          <button type="submit" disabled={saving}>{saving ? 'Đang lưu…' : editing === 'new' ? 'Tạo tài khoản' : 'Lưu thay đổi'}</button>
+        </div>
+      </form>
+    </Modal>}
 
-        <section className="admin-user-stats">{[
-          ['♙', 'Tổng số người dùng', users.length, '↑ 12%', 'rose'], ['♧', 'Khách hàng', customerCount, '↑ 15%', 'pink'], ['♙', 'Nhân viên', staffCount, '↑ 7%', 'blue'], ['▣', 'Tài khoản bị khóa', lockedCount, '↓ 2%', 'orange'],
-        ].map(([icon, label, value, trend, tone]) => <article className="admin-panel admin-user-stat" key={label}><span className={`admin-stat-icon admin-stat-icon--${tone}`}>{icon}</span><div><p>{label}</p><strong>{value}</strong><small className={String(trend).startsWith('↓') ? 'negative' : ''}>{trend} <i>so với tháng trước</i></small></div></article>)}</section>
-
-        <section className="admin-panel admin-user-table-panel">
-          <div className="admin-user-toolbar"><label className="admin-user-search"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm kiếm theo tên, SĐT, email..." /></label><select aria-label="Lọc theo vai trò" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}><option>Tất cả vai trò</option><option>Khách hàng</option><option>Nhân viên</option><option>Quản trị viên</option></select><select aria-label="Lọc theo trạng thái" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option>Tất cả trạng thái</option><option>Hoạt động</option><option>Đã khóa</option></select>{selected.length > 0 && <button className="admin-bulk-delete" type="button" onClick={deleteSelected}>Xóa đã chọn ({selected.length})</button>}<button className="admin-add-user" type="button" onClick={() => { setEditingId(null); setForm({ name: '', phone: '', email: '', role: 'Nhân viên' }); setFormOpen(true) }}><span>＋</span>Thêm người dùng</button></div>
-          {notice && <p className="admin-user-notice" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Đóng">×</button></p>}
-          <div className="admin-users-table-scroll"><table className="admin-users-table"><thead><tr><th><input type="checkbox" aria-label="Chọn tất cả người dùng" checked={allVisibleSelected} onChange={(event) => setSelected(event.target.checked ? [...new Set([...selected, ...filteredUsers.map((user) => user.id)])] : selected.filter((id) => !filteredUsers.some((user) => user.id === id)))} /></th><th>STT</th><th>Tên người dùng</th><th>SĐT</th><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead><tbody>{filteredUsers.map((user, index) => <tr key={user.id}><td><input type="checkbox" aria-label={`Chọn ${user.name}`} checked={selected.includes(user.id)} onChange={(event) => setSelected((current) => event.target.checked ? [...current, user.id] : current.filter((id) => id !== user.id))} /></td><td>{index + 1}</td><td><span className="admin-user-person"><i>{user.name.split(' ').slice(-1)[0].charAt(0)}</i><b>{user.name}</b></span></td><td>{user.phone}</td><td>{user.email}</td><td><RoleTag role={user.role} /></td><td><button className={`admin-user-status${user.status === 'Đã khóa' ? ' locked' : ''}`} type="button" onClick={() => toggleStatus(user)}>{user.status}</button></td><td>{user.created}</td><td><div className="admin-user-actions"><button type="button" title="Xem thông tin" onClick={() => setNotice(`${user.name} · ${user.email} · ${user.phone}`)}>◉</button><button type="button" title="Chỉnh sửa quyền" onClick={() => { setEditingId(user.id); setForm({ name: user.name, phone: user.phone, email: user.email, role: user.role }); setFormOpen(true) }}>✎</button><button type="button" title="Xóa người dùng" onClick={() => { setUsers((current) => current.filter((item) => item.id !== user.id)); setSelected((current) => current.filter((id) => id !== user.id)) }}>♲</button></div></td></tr>)}</tbody></table>{filteredUsers.length === 0 && <p className="admin-no-results">Không tìm thấy người dùng phù hợp.</p>}</div>
-          <div className="admin-users-pagination"><span>Hiển thị {filteredUsers.length ? 1 : 0} - {filteredUsers.length} trong tổng {users.length} người dùng</span><div><button type="button" disabled>‹</button><button className="active" type="button">1</button><button type="button" disabled>2</button><button type="button" disabled>3</button><button type="button" disabled>›</button></div></div>
-        </section>
-      </main>
-
-      <footer className="admin-footer"><a className="admin-footer-brand" href="/admin"><span>❋</span><b>ANH THƠ</b><small>BEAUTY &amp; SPA</small></a><span>♧ Số 8386 - Nam Đàn, Nghệ An</span><a href="tel:08686868686">☎ 08686868686</a><div className="admin-social"><a href="https://www.tiktok.com" aria-label="TikTok">♪</a><a href="https://www.instagram.com" aria-label="Instagram">◎</a><a href="https://www.facebook.com" aria-label="Facebook">f</a><a href="mailto:hello@anhthobeauty.vn" aria-label="Email">✉</a></div><small>© {new Date().getFullYear()} Anh Thơ Beauty &amp; Spa. All rights reserved.</small></footer>
-    </div>
-
-    {formOpen && <Modal title={editingId === null ? 'Thêm người dùng' : 'Chỉnh sửa người dùng'} onClose={() => { setFormOpen(false); setEditingId(null) }}><form className="admin-user-form" onSubmit={addUser}><label>Họ và tên<input required minLength={2} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Nhập họ tên" /></label><label>Số điện thoại<input required type="tel" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} placeholder="Nhập số điện thoại" /></label><label>Email<input required type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="name@example.com" /></label><label>Phân quyền<select value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value as AccountRole })}><option>Nhân viên</option><option>Quản trị viên</option><option>Khách hàng</option></select></label><p>Quyền được lưu trong tài khoản và phải được máy chủ xác minh. Không chia sẻ mật khẩu quản trị.</p><div className="admin-user-form-actions"><button type="button" onClick={() => { setFormOpen(false); setEditingId(null) }}>Hủy</button><button type="submit">{editingId === null ? 'Tạo tài khoản' : 'Lưu thay đổi'}</button></div></form></Modal>}
-  </div>
+    {temp && <Modal title="Mật khẩu tạm" onClose={() => setTemp(null)}>
+      <form className="admin-user-form" onSubmit={(e) => {e.preventDefault(); setTemp(null)}}>
+        <label>Mật khẩu tạm của {temp.name}<code className="admin-temp-password">{temp.password}</code></label>
+        <p>Mật khẩu chỉ hiện một lần. Gửi cho người dùng và nhắc họ đổi mật khẩu khi đăng nhập.</p>
+        {copyMessage && <p role="status">{copyMessage}</p>}
+        <div className="admin-user-form-actions">
+          <button type="button" onClick={() => void copyTemp(temp.password)}>Sao chép</button>
+          <button type="submit">Xong</button>
+        </div>
+      </form>
+    </Modal>}
+  </AdminShell>
 }

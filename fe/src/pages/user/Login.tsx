@@ -1,44 +1,69 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { PhoneLogin } from '../../components/PhoneLogin'
+import { initialLanguage } from '../../preferences'
+import { spaImages } from '../../spaImages'
+import { useState, type FormEvent } from 'react'
 import { Footer } from '../../components/Footer'
 import { Icon } from '../../components/Icon'
 import { Navbar, type SiteLanguage } from '../../components/Navbar'
+import { ChangePasswordForm } from '../../components/ChangePasswordForm'
+import { api, ApiError } from '../../api'
+import { safeNext } from '../../access'
+import { afterCustomerLogin, forgotEmailError } from '../../loginFlow'
+import { getSession, homeFor, login } from '../../session'
 import '../../css/Login.css'
 
-type LoginMode = 'login' | 'register' | 'forgot'
+type LoginMode = 'login' | 'register' | 'forgot' | 'change'
+
+function initialMode(): LoginMode {
+  if (getSession()?.mustChangePassword) return 'change'
+  return new URLSearchParams(location.search).get('forgot') === '1' ? 'forgot' : 'login'
+}
 
 export default function Login() {
-  const [language, setLanguage] = useState<SiteLanguage>('vi')
+  const [language, setLanguage] = useState<SiteLanguage>(initialLanguage)
   const [highContrast, setHighContrast] = useState(false)
-  const [mode, setMode] = useState<LoginMode>('login')
+  const [mode, setMode] = useState<LoginMode>(initialMode)
   const [showPassword, setShowPassword] = useState(false)
   const [remember, setRemember] = useState(false)
   const [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState(false)
   const en = language === 'en'
+  const next = new URLSearchParams(location.search).get('next')
 
-  useEffect(() => {
-    const targets = document.querySelectorAll<HTMLElement>('[data-reveal], [data-reveal-stagger]')
-    if (!('IntersectionObserver' in window)) {
-      targets.forEach((target) => target.classList.add('is-visible'))
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (mode === 'register') {
+      location.assign('/register')
       return
     }
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return
-        entry.target.classList.add('is-visible')
-        observer.unobserve(entry.target)
-      })
-    }, { threshold: 0.12, rootMargin: '0px 0px -30px 0px' })
-
-    targets.forEach((target) => observer.observe(target))
-    return () => observer.disconnect()
-  }, [])
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setNotice(en
-      ? 'Account access is not connected yet. Your information has not been sent.'
-      : 'Tính năng tài khoản chưa được kết nối. Thông tin của bạn chưa được gửi đi.')
+    const data = new FormData(event.currentTarget)
+    const identity = String(data.get('identity') ?? '').trim()
+    setNotice('')
+    if (mode === 'forgot') {
+      const problem = forgotEmailError(identity, en)
+      if (problem) {
+        setNotice(problem)
+        return
+      }
+    }
+    setBusy(true)
+    try {
+      if (mode === 'forgot') {
+        const { message } = await api<{ message: string }>('/auth/forgot', { method: 'POST', body: { email: identity } })
+        setNotice(message)
+      } else {
+        const user = await login(identity, String(data.get('password') ?? ''), remember)
+        const result = afterCustomerLogin(user, next)
+        if (result.kind === 'go') {
+          location.assign(result.to)
+          return
+        }
+        setMode('change')
+      }
+    } catch (caught) {
+      setNotice(caught instanceof ApiError ? caught.message : (en ? 'Something went wrong. Please try again.' : 'Đã xảy ra lỗi. Vui lòng thử lại.'))
+    }
+    setBusy(false)
   }
 
   function switchMode(nextMode: LoginMode) {
@@ -48,9 +73,11 @@ export default function Login() {
 
   const heading = mode === 'register'
     ? (en ? 'Create account' : 'Đăng ký tài khoản')
-    : mode === 'forgot'
-      ? (en ? 'Reset password' : 'Quên mật khẩu')
-      : (en ? 'Sign in' : 'Đăng Nhập')
+    : mode === 'change'
+      ? (en ? 'Change password' : 'Đổi mật khẩu')
+      : mode === 'forgot'
+        ? (en ? 'Reset password' : 'Quên mật khẩu')
+        : (en ? 'Sign in' : 'Đăng Nhập')
 
   return (
     <main className={`site-shell login-page${highContrast ? ' high-contrast' : ''}`}>
@@ -60,15 +87,24 @@ export default function Login() {
         highContrast={highContrast}
         onLanguageChange={setLanguage}
         onContrastChange={setHighContrast}
-        onOpenCart={() => { window.location.href = '/products' }}
+
         onOpenAccount={() => { setMode('login'); setNotice('') }}
       />
 
       <section className="login-stage">
+        <img className="auth-image" src={spaImages.studio} alt=""/>
         <div className="login-card">
           <p className="login-kicker">ANH THƠ BEAUTY &amp; SPA</p>
           <h1>{heading}</h1>
           <span className="login-heading-rule" />
+          {mode === 'change' ? (
+            <ChangePasswordForm
+              en={en}
+              intro={en ? 'Please change your temporary password to continue.' : 'Bạn cần đổi mật khẩu tạm trước khi tiếp tục.'}
+              onDone={(user) => location.assign(safeNext(next) ?? homeFor(user))}
+            />
+          ) : <>
+          <PhoneLogin en={en}/>
 
           <form className="login-form" onSubmit={handleSubmit}>
             {mode === 'register' && (
@@ -111,7 +147,7 @@ export default function Login() {
             )}
 
             {notice && <p className="login-notice" role="status">{notice}</p>}
-            <button className="login-submit" type="submit">
+            <button className="login-submit" type="submit" disabled={busy}>
               {mode === 'register' ? (en ? 'Create account' : 'Đăng ký ngay') : mode === 'forgot' ? (en ? 'Send reset request' : 'Gửi yêu cầu') : (en ? 'Sign in' : 'Đăng nhập')} <span aria-hidden="true">→</span>
             </button>
           </form>
@@ -126,20 +162,21 @@ export default function Login() {
             </>
           )}
 
-          <p className="login-switch">
+          </>}
+
+          {mode !== 'change' && <p className="login-switch">
             {mode === 'login' ? (en ? 'New here?' : 'Chưa có tài khoản?') : mode === 'forgot' ? (en ? 'Remembered it?' : 'Bạn đã nhớ mật khẩu?') : (en ? 'Already have an account?' : 'Đã có tài khoản?')}
             <button type="button" onClick={() => { if (mode === 'login') window.location.href = '/register'; else switchMode('login') }}>
               {mode === 'login' ? (en ? 'Create an account' : 'Đăng ký ngay') : (en ? 'Sign in' : 'Đăng nhập')} <span aria-hidden="true">→</span>
             </button>
-          </p>
+          </p>}
         </div>
       </section>
 
       <div className="login-floating-links">
         <a className="floating-call" href="tel:08686868686" aria-label={en ? 'Call Anh Tho Spa' : 'Gọi Anh Thơ Spa'}><Icon name="phone" size={22} /></a>
-        <a className="floating-message" href="https://wa.me/8486868686" target="_blank" rel="noreferrer" aria-label={en ? 'Message on WhatsApp' : 'Nhắn tin WhatsApp'}><Icon name="whatsapp" size={24} /></a>
       </div>
-      <Footer year={2026} language={language} />
+      <Footer language={language} />
     </main>
   )
 }

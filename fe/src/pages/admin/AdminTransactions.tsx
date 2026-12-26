@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Icon } from '../../components/Icon'
-import { products, type Product } from '../user/Products'
-import '../../css/AdminDashboard.css'
+import { products, type Product } from '../../catalog'
+import { AdminShell } from '../../components/AdminShell'
 import '../../css/AdminTransactions.css'
 
 type Service = { id: string; name: string; category: string; duration: number; price: number; image: string }
@@ -21,9 +21,6 @@ const payments: { label: Payment; icon: string }[] = [
   { label: 'Tiền mặt', icon: '♧' }, { label: 'Chuyển khoản', icon: '▣' }, { label: 'Thẻ ngân hàng', icon: '▤' }, { label: 'Ví điện tử', icon: '▣' },
 ]
 
-const navItems = [
-  ['⌂', 'Tổng quan', '/admin'], ['♙', 'Quản lý người dùng', '/admin/users'], ['▧', 'Quản lý sản phẩm', '/admin/products'], ['❋', 'Quản lý dịch vụ', '/admin/services'], ['▦', 'Quản lý danh mục', '/admin/categories'], ['🛒', 'Quản lý đơn hàng', '/admin/orders'], ['calendar', 'Quản lý đặt lịch', '/admin/bookings'], ['◇', 'Quản lý khuyến mãi', '/admin/promotions'], ['▤', 'Quản lý kho', '/admin/inventory'], ['☆', 'Quản lý đánh giá', '/admin/reviews'], ['▣', 'Giao dịch tại cửa hàng', '/admin/transactions'],
-]
 
 function money(value: number) { return `${new Intl.NumberFormat('vi-VN').format(value)}đ` }
 function localDate() { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}` }
@@ -47,7 +44,6 @@ export default function AdminTransactions() {
   const [note, setNote] = useState('')
   const [notice, setNotice] = useState('')
   const [transactions, setTransactions] = useState<Transaction[]>([])
-  const [profileOpen, setProfileOpen] = useState(false)
 
   const visibleServices = useMemo(() => services.filter((service) => `${service.name} ${service.category}`.toLocaleLowerCase('vi').includes(serviceQuery.trim().toLocaleLowerCase('vi'))), [serviceQuery])
   const visibleProducts = useMemo(() => products.filter((product) => `${product.name.vi} ${product.categoryName.vi}`.toLocaleLowerCase('vi').includes(productQuery.trim().toLocaleLowerCase('vi'))), [productQuery])
@@ -74,11 +70,7 @@ export default function AdminTransactions() {
     setServiceQty({}); setProductQty({}); setDiscount(''); setNote('')
   }
 
-  return <div className="admin-page admin-transactions-page">
-    <aside className="admin-sidebar"><a className="admin-brand" href="/admin" aria-label="Anh Thơ Admin"><span className="admin-brand-mark"><b>ANH THƠ</b><small>BEAUTY &amp; SPA</small></span></a><nav className="admin-nav" aria-label="Điều hướng quản trị">{navItems.map(([icon, label, href]) => <a key={label} className={label === 'Giao dịch tại cửa hàng' ? 'active' : ''} href={href}><span aria-hidden="true">{icon === 'calendar' ? <Icon name="calendar" size={20} /> : icon}</span>{label}</a>)}</nav><div className="admin-sidebar-bottom"><a href="/admin/settings"><span>⚙</span>Cài đặt</a><a href="/login"><span>⇥</span>Đăng xuất <b>→</b></a></div></aside>
-
-    <div className="admin-workspace"><header className="admin-topbar"><a className="admin-transaction-menu" href="/admin" aria-label="Tổng quan admin">☰</a><label className="admin-search"><span aria-hidden="true">⌕</span><input placeholder="Tìm kiếm giao dịch, khách hàng, dịch vụ, sản phẩm..." /></label><div className="admin-topbar-actions"><button className="admin-notification" type="button" aria-label="Thông báo">♧<i>3</i></button><div className="admin-popover-wrap"><button className="admin-profile" type="button" onClick={() => setProfileOpen((value) => !value)}><span className="admin-avatar">A</span><span><b>admin</b><small>Quản trị viên</small></span><i>⌄</i></button>{profileOpen && <div className="admin-popover admin-profile-popover"><b>Quản trị viên</b><a href="/admin/settings">Cài đặt tài khoản</a><a className="admin-profile-site-link" href="/">Về website người dùng <span aria-hidden="true">↗</span></a><a href="/login">Đăng xuất</a></div>}</div></div></header>
-
+  return <AdminShell page="admin-transactions-page" >
       <main className="admin-transaction-main"><header className="admin-transaction-heading"><div><a href="/admin" aria-label="Quay lại tổng quan">←</a><div><h1>Thêm giao dịch tại cửa hàng</h1><p>Ghi nhận giao dịch phát sinh trực tiếp tại spa, bao gồm dịch vụ và sản phẩm.</p></div></div><div className="transaction-banner-note">Chăm sóc sắc đẹp<br />là yêu thương bản thân <span>♡</span></div></header>
         {notice && <p className="admin-transaction-notice" role="status">{notice}<button type="button" onClick={() => setNotice('')} aria-label="Đóng">×</button></p>}
         <form className="admin-transaction-layout" onSubmit={submitTransaction}>
@@ -101,7 +93,5 @@ export default function AdminTransactions() {
         </form>
         {transactions.length > 0 && <section className="admin-panel transaction-recent-panel"><h2>Giao dịch vừa ghi nhận</h2><div className="transaction-recent-table"><table><thead><tr><th>Mã giao dịch</th><th>Khách hàng</th><th>Ngày</th><th>Thanh toán</th><th>Trạng thái</th><th>Tổng tiền</th></tr></thead><tbody>{transactions.map((transaction) => <tr key={transaction.id}><td>#{transaction.id}</td><td>{transaction.customer}</td><td>{transaction.date}</td><td>{transaction.payment}</td><td>{transaction.status}</td><td>{money(transaction.total)}</td></tr>)}</tbody></table></div></section>}
       </main>
-      <footer className="admin-footer"><a className="admin-footer-brand" href="/admin"><span>❋</span><b>ANH THƠ</b><small>BEAUTY &amp; SPA</small></a><span>♧ Số 8386 - Nam Đàn, Nghệ An</span><a href="tel:08686868686">☎ 08686868686</a><div className="admin-social"><a href="https://www.tiktok.com" aria-label="TikTok">♪</a><a href="https://www.instagram.com" aria-label="Instagram">◎</a><a href="https://www.facebook.com" aria-label="Facebook">f</a><a href="mailto:hello@anhthobeauty.vn" aria-label="Email">✉</a></div><small>© {new Date().getFullYear()} Anh Thơ Beauty &amp; Spa. All rights reserved.</small></footer>
-    </div>
-  </div>
+  </AdminShell>
 }

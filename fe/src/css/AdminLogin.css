@@ -1,0 +1,103 @@
+@reference "tailwindcss";
+
+/* Trang /admin/login. Ô nhập và nút dùng lại Login.css, chỉ chỉnh kích thước và màu cho khu quản trị. */
+@layer components {
+  .admin-login {
+    --admin-rose: #bd797c;
+    --admin-deep: #8d2830;
+    --admin-ink: #3d302d;
+    @apply grid min-h-screen place-items-center;
+    padding: 32px 18px;
+    color: var(--admin-ink);
+    background:
+      radial-gradient(circle at 18% 12%, light-dark(#f2cccc,#543843) 0, transparent 42%),
+      radial-gradient(circle at 85% 90%, light-dark(#f6e3d6,#4a3340) 0, transparent 38%),
+      light-dark(#fbf7eb,#372630);
+    font-family: var(--sans);
+  }
+  .admin-login-card {
+    @apply flex flex-col text-center;
+    width: min(460px,100%);
+    padding: 34px clamp(22px,5vw,40px) 30px;
+    border: 1px solid light-dark(#ecd9cf,#614550);
+    border-radius: 20px;
+    background: var(--paper);
+    box-shadow: 0 18px 42px rgb(74 48 37 / 14%);
+  }
+  .admin-login-mark {
+    @apply mx-auto block;
+    width: 58px;
+    color: var(--admin-rose);
+  }
+  .admin-login-mark .lotus {
+    width: 100%;
+  }
+  .admin-login-kicker {
+    margin: 8px 0 4px;
+    color: light-dark(#a5796c,#dfc8c3);
+    font-size: 10px;
+    @apply font-bold;
+    letter-spacing: 2.2px;
+  }
+  .admin-login-card h1 {
+    margin: 0 0 26px;
+    color: light-dark(var(--admin-deep),#f2c4c8);
+    font: 500 28px var(--sans);
+  }
+  .admin-login-card .login-form {
+    @apply gap-4 text-left;
+  }
+  .admin-login-card .login-input-wrap {
+    min-height: 54px;
+    gap: 14px;
+    border-radius: 12px;
+  }
+  .admin-login-card .login-input-wrap input {
+    font-size: 15px;
+  }
+  .admin-login-card .login-options {
+    font-size: 13px;
+  }
+  .admin-login-card .login-options a {
+    color: light-dark(var(--admin-deep),#f2c4c8);
+  }
+  .admin-login-card .login-notice {
+    margin: 0;
+  }
+  .admin-login-card .login-submit {
+    @apply w-full;
+    min-width: 0;
+    min-height: 50px;
+    background: var(--admin-deep);
+    font-size: 17px;
+  }
+  .admin-login-card .login-submit:hover {
+    background: var(--admin-rose);
+  }
+  .admin-login-card .login-submit:disabled {
+    @apply cursor-wait;
+    opacity: .7;
+    transform: none;
+  }
+  .admin-login-alert {
+    margin: 0 0 18px;
+    padding: 12px 14px;
+    @apply rounded-xl text-left;
+    color: light-dark(#7a2730,#ffe3e5);
+    background: light-dark(#fbe3e3,#5b2f3a);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .admin-login-alert a {
+    @apply font-semibold underline;
+    color: inherit;
+  }
+  .admin-login-link {
+    margin-top: 18px;
+    @apply cursor-pointer self-center underline;
+    border: 0;
+    color: var(--muted);
+    background: none;
+    font-size: 13px;
+  }
+}
